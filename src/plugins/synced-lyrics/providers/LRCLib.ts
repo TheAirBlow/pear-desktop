@@ -1,275 +1,389 @@
 import { jaroWinkler } from '@skyra/jaro-winkler';
 
+import {
+  detectLyricsLanguage,
+  getPreferredLanguage,
+  type LyricsLanguage,
+} from '../lyrics-language';
 import { LRC } from '../parsers/lrc';
-import { netFetch } from '../renderer';
 import { config } from '../renderer/renderer';
 
-import type { LyricProvider, LyricResult, SearchSongInfo } from '../types';
+import type {
+  LineLyrics,
+  LyricProvider,
+  LyricResult,
+  SearchSongInfo,
+} from '../types';
 
-const CLIENT_ID = 'Pear Desktop (https://github.com/pear-devs/pear-desktop)';
-const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
-const NOISE_TAG_PATTERN =
-  /\s*[([](?:video\s+oficial|v[ií]deo\s+oficial|letra\s+oficial|video\s+musical|audio\s+oficial|lyric\s+video|official\s+[^)\]]*|visualizer)[)\]]/gi;
-const ARTIST_SPLIT_PATTERN = /(?:\s+(?:feat\.?|ft\.?|y|and|with)\s+|[&,])/i;
+// How far (in seconds) a result's duration may be from the song's
+const MAX_DURATION_DIFF = 15;
+// Minimum artist similarity for a result to be considered
+const MIN_ARTIST_RATIO = 0.9;
+// Minimum title similarity for a result to count as the same title
+const MIN_TITLE_RATIO = 0.85;
+// Minimum album similarity for a result to count as a similar album
+const MIN_ALBUM_RATIO = 0.9;
+// Seconds of duration difference an album match is worth when ranking, so the
+// release that was played wins over e.g. a Japanese edition or a live album,
+// unless its duration is clearly further off.
+const EXACT_ALBUM_BONUS = 5;
+const SIMILAR_ALBUM_BONUS = 2;
+// Seconds of duration difference it's worth for a result's lyrics to agree
+// with all the other results. Breaks near-ties in favour of the lyrics most
+// entries have (e.g. the Korean ones over a single Japanese upload).
+const CONSENSUS_BONUS = 2;
+// How much of each result's lyrics is compared for the consensus
+const CONSENSUS_SAMPLE_LENGTH = 400;
 
-const cleanTrackTitle = (rawTitle: string): string => {
-  const cleaned = rawTitle
-    .replace(NOISE_TAG_PATTERN, '')
-    .split(' | ')[0]
-    .trim();
-  return cleaned || rawTitle;
-};
+// Words that mark a different version of a song. A result whose title has one
+// of these, while the song's title doesn't, is most likely the wrong track.
+const VERSION_MARKERS = [
+  'instrumental',
+  'karaoke',
+  'remix',
+  'acoustic',
+  'live',
+  'cover',
+  'sped up',
+  'slowed',
+  'nightcore',
+  'reverb',
+  'demo',
+  'a cappella',
+  'acapella',
+  'vip',
+];
 
-const normalizeArtist = (value: string): string =>
-  value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
+type LRCLIBItem = LRCLIBSearchResponse[number];
 
-const splitArtists = (value: string): string[] => {
-  const full = normalizeArtist(value);
-  const parts = value
-    .split(ARTIST_SPLIT_PATTERN)
-    .map((part) => normalizeArtist(part))
+interface Candidate {
+  item: LRCLIBItem;
+  lines?: Omit<LineLyrics, 'status'>[];
+  plain?: string;
+  /** Start of the lyrics that would be shown, to compare results */
+  sample: string;
+  /** Detected language of the lyrics that would be shown */
+  language?: LyricsLanguage;
+  durationDiff: number;
+  albumBonus: number;
+  /** All lyric fields of the entry are the same lyrics */
+  consistent: boolean;
+  titleMatches: boolean;
+  versionMismatch: boolean;
+}
+
+const splitArtists = (artists: string) =>
+  artists
+    .split(/[&,]|\s+(?:feat\.?|ft\.?|featuring|x|with)\s+/gi)
+    .map((i) => i.trim().toLowerCase())
     .filter(Boolean);
-  return Array.from(new Set([full, ...parts].filter(Boolean)));
+
+const normalizeTitle = (title: string) =>
+  title
+    .toLowerCase()
+    // Drop "(feat. X)", "[feat. X]" and "- feat. X" parts
+    .replace(/[([]\s*(?:feat|ft|featuring|with)\b[^)\]]*[)\]]/g, '')
+    .replace(/\s+-?\s*(?:feat|ft|featuring)\b.*$/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const versionMarkersOf = (title: string) => {
+  const normalized = ` ${title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  return VERSION_MARKERS.filter((marker) => normalized.includes(` ${marker} `));
 };
+
+// Share of `text`'s letters that also appear in `reference`. Low when the two
+// are in different languages/scripts (e.g. Japanese vs Korean lyrics).
+const letterCoverage = (text: string, reference: string) => {
+  const known = new Set(reference.toLowerCase().match(/[\p{L}\p{N}]/gu));
+  const letters = text.toLowerCase().match(/[\p{L}\p{N}]/gu) ?? [];
+  if (!letters.length) return 0;
+  return letters.filter((c) => known.has(c)).length / letters.length;
+};
+
+// Some LRCLIB entries mix versions of a song across their fields (e.g.
+// Japanese plainLyrics with Korean syncedLyrics). Two texts are considered the
+// same lyrics when each one's letters mostly appear in the other.
+const MIN_LETTER_COVERAGE = 0.8;
+
+const sameLyrics = (a: string, b: string) =>
+  letterCoverage(a, b) >= MIN_LETTER_COVERAGE &&
+  letterCoverage(b, a) >= MIN_LETTER_COVERAGE;
+
+/**
+ * Timed lines of an entry, and whether its synced and plain lyrics agree.
+ */
+const parseTimedLines = (item: LRCLIBItem) => {
+  let lines: ReturnType<typeof LRC.parse>['lines'] | undefined;
+  try {
+    lines = item.syncedLyrics ? LRC.parse(item.syncedLyrics).lines : undefined;
+  } catch {
+    // Treat unparsable synced lyrics as missing.
+  }
+  // Timed lyrics with no text at all are missing (so plain lyrics are used);
+  // blank lines among real ones are kept as instrumental breaks
+  if (!lines?.some((l) => l.text.trim())) lines = undefined;
+
+  const lrcText = lines?.map((l) => l.text).join('\n') ?? '';
+  const plainText = item.plainLyrics ?? '';
+  const consistent =
+    !lrcText.trim() || !plainText.trim() || sameLyrics(lrcText, plainText);
+
+  return { lines, consistent };
+};
+
+const CLIENT_HEADERS = {
+  'Lrclib-Client': 'Pear Desktop (https://github.com/pear-devs/pear-desktop)',
+};
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_ATTEMPTS = 3;
 
 export class LRCLib implements LyricProvider {
   name = 'LRCLib';
   baseUrl = 'https://lrclib.net';
 
-  private sleepWithJitter(baseDelayMs: number): Promise<void> {
-    const jitter = Math.random() * 0.3;
-    const scale = 1 + jitter;
-    return new Promise((resolve) => {
-      setTimeout(resolve, Math.round(baseDelayMs * scale));
-    });
-  }
-
-  private async fetchSearch(
-    q: string,
-    maxAttempts = 4,
+  private async fetchResults(
+    params: Record<string, string>,
   ): Promise<LRCLIBSearchResponse> {
-    const url = `${this.baseUrl}/api/search?${new URLSearchParams({ q }).toString()}`;
-    let lastStatus = 0;
-    let lastStatusText = '';
+    const url = `${this.baseUrl}/api/search?${new URLSearchParams(params).toString()}`;
+    let response = await fetch(url, { headers: CLIENT_HEADERS });
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      let status: number;
-      let statusText = '';
-      let body: string;
-      let retryAfterHeader: string | undefined;
-
-      try {
-        if (typeof netFetch === 'function') {
-          const [resStatus, resBody, resHeaders] = await netFetch(url, {
-            headers: {
-              'Accept': 'application/json',
-              'Lrclib-Client': CLIENT_ID,
-              'User-Agent': CLIENT_ID,
-            },
-          });
-          status = resStatus;
-          body = resBody;
-          retryAfterHeader = Object.entries(resHeaders).find(
-            ([key]) => key.toLowerCase() === 'retry-after',
-          )?.[1];
-        } else {
-          const response = await fetch(url, {
-            headers: {
-              'Accept': 'application/json',
-              'Lrclib-Client': CLIENT_ID,
-            },
-          });
-          status = response.status;
-          statusText = response.statusText;
-          body = await response.text();
-          retryAfterHeader = response.headers.get('retry-after') ?? undefined;
-        }
-      } catch (error) {
-        if (attempt === maxAttempts) throw error;
-        await this.sleepWithJitter(1000 * attempt);
-        continue;
-      }
-
-      if (status >= 200 && status < 300) {
-        const parsed: unknown = JSON.parse(body);
-        if (!Array.isArray(parsed)) {
-          throw new Error(`Expected an array, instead got ${typeof parsed}`);
-        }
-        return parsed as LRCLIBSearchResponse;
-      }
-
-      lastStatus = status;
-      lastStatusText = statusText;
-      if (!RETRYABLE_STATUSES.has(status) || attempt === maxAttempts) break;
-
-      const retryAfter = retryAfterHeader
-        ? Number.parseInt(retryAfterHeader, 10)
-        : Number.NaN;
+    // Retry rate limits and overloads, honouring a short Retry-After
+    for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt++) {
+      if (!RETRYABLE_STATUSES.has(response.status)) break;
+      const retryAfter = Number(response.headers.get('retry-after'));
       if (retryAfter > 10) break;
-
-      const delayMs =
-        Number.isFinite(retryAfter) && retryAfter > 0
-          ? retryAfter * 1000
-          : 1000 * attempt;
-      await this.sleepWithJitter(delayMs);
+      await new Promise((resolve) => {
+        setTimeout(resolve, (retryAfter || attempt) * 1000);
+      });
+      response = await fetch(url, { headers: CLIENT_HEADERS });
     }
 
-    throw Object.assign(
-      new Error(
-        `bad HTTPStatus(${lastStatus}${lastStatusText ? ` ${lastStatusText}` : ''})`,
-      ),
-      { status: lastStatus },
-    );
+    if (!response.ok) {
+      throw new Error(`bad HTTPStatus(${response.statusText})`);
+    }
+
+    const data = (await response.json()) as LRCLIBSearchResponse;
+    if (!data || !Array.isArray(data)) {
+      throw new Error(`Expected an array, instead got ${typeof data}`);
+    }
+
+    return data;
   }
 
-  async search({
-    title,
-    alternativeTitle,
-    artist,
-    songDuration,
-    tags,
-  }: SearchSongInfo): Promise<LyricResult | null> {
-    const allowInexact = Boolean(config()?.showLyricsEvenIfInexact);
-    const cleanedTitle = cleanTrackTitle(title);
-    const altCleaned = alternativeTitle
-      ? cleanTrackTitle(alternativeTitle)
-      : undefined;
+  private artistRatio(
+    artist: string,
+    tags: string[] | undefined,
+    itemArtistName: string,
+  ) {
+    const artists = splitArtists(artist);
+    const itemArtists = splitArtists(itemArtistName);
 
-    const candidateQueries = Array.from(
-      new Set(
-        (allowInexact
-          ? [
-              `${artist} ${cleanedTitle}`,
-              `${artist} ${title}`,
-              altCleaned,
-              cleanedTitle,
-              title,
-            ]
-          : [`${artist} ${cleanedTitle}`, `${artist} ${title}`]
-        ).filter((q): q is string => Boolean(q?.trim())),
-      ),
-    );
-
-    let data: LRCLIBSearchResponse = [];
-    let lastError: Error | undefined;
-
-    for (let i = 0; i < candidateQueries.length; i++) {
-      const isLast = i === candidateQueries.length - 1;
-      try {
-        const res = await this.fetchSearch(candidateQueries[i], isLast ? 4 : 2);
-        lastError = undefined;
-        if (res.length > 0) {
-          data = res;
-          break;
-        }
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-        const status = (error as { status?: number }).status;
-        if (isLast || status === 429 || status === 503) break;
+    let ratio = 0;
+    for (const a of artists) {
+      for (const b of itemArtists) {
+        ratio = Math.max(ratio, jaroWinkler(a, b), jaroWinkler(b, a));
       }
     }
 
-    if (data.length === 0 && lastError) {
-      throw lastError;
+    // If direct artist match is below threshold and we have tags, try matching with tags
+    if (ratio <= MIN_ARTIST_RATIO && tags && tags.length > 0) {
+      const filteredTags = tags
+        .map((tag) => tag.toLowerCase())
+        .filter((tag) => tag !== artist.toLowerCase());
+
+      for (const tag of filteredTags) {
+        for (const b of itemArtists) {
+          ratio = Math.max(ratio, jaroWinkler(tag, b), jaroWinkler(b, tag));
+        }
+      }
     }
 
-    const filteredResults: LRCLIBSearchResponse = [];
-    const artists = splitArtists(artist);
+    return ratio;
+  }
 
+  private toCandidates(
+    data: LRCLIBSearchResponse,
+    {
+      title,
+      alternativeTitle,
+      artist,
+      album,
+      songDuration,
+      tags,
+    }: SearchSongInfo,
+  ): Candidate[] {
+    const songAlbum = album ? normalizeTitle(album) : '';
+    const titles = [title, alternativeTitle]
+      .filter((t): t is string => !!t)
+      .map(normalizeTitle);
+    const songMarkers = new Set(
+      [title, alternativeTitle]
+        .filter((t): t is string => !!t)
+        .flatMap(versionMarkersOf),
+    );
+
+    const candidates: Candidate[] = [];
     for (const item of data) {
-      if (item.instrumental || (!item.syncedLyrics && !item.plainLyrics)) {
+      if (item.instrumental) continue;
+
+      const durationDiff = Math.abs(item.duration - songDuration);
+      if (durationDiff > MAX_DURATION_DIFF) continue;
+
+      if (this.artistRatio(artist, tags, item.artistName) <= MIN_ARTIST_RATIO) {
         continue;
       }
 
-      const itemArtists = splitArtists(item.artistName);
+      const { lines, consistent } = parseTimedLines(item);
+      const plain = item.plainLyrics?.trim() ? item.plainLyrics : undefined;
+      if (!lines && !plain) continue;
 
-      // Try to match using artist name first
-      const permutations: [string, string][] = [];
-      for (const artistA of artists) {
-        for (const artistB of itemArtists) {
-          permutations.push([artistA, artistB]);
-        }
-      }
-
-      let ratio = Math.max(
-        0,
-        ...permutations.map(([x, y]) => jaroWinkler(x, y)),
+      const itemTitle = normalizeTitle(item.trackName);
+      const titleMatches = titles.some(
+        (t) => jaroWinkler(t, itemTitle) >= MIN_TITLE_RATIO,
+      );
+      const versionMismatch = versionMarkersOf(item.trackName).some(
+        (marker) => !songMarkers.has(marker),
       );
 
-      // If direct artist match is below threshold and we have tags, try matching with tags
-      if (ratio <= 0.9 && tags && tags.length > 0) {
-        // Filter out the artist from tags to avoid duplicate comparisons
-        const filteredTags = tags
-          .filter((tag) => tag.toLowerCase() !== artist.toLowerCase())
-          .flatMap((tag) => splitArtists(tag));
-
-        const tagPermutations: [string, string][] = [];
-        // Compare each tag with each item artist
-        for (const tag of filteredTags) {
-          for (const itemArtist of itemArtists) {
-            tagPermutations.push([tag, itemArtist]);
-          }
-        }
-
-        if (tagPermutations.length > 0) {
-          const tagRatio = Math.max(
-            ...tagPermutations.map(([x, y]) => jaroWinkler(x, y)),
-          );
-
-          // Use the best match ratio between direct artist match and tag match
-          ratio = Math.max(ratio, tagRatio);
+      let albumBonus = 0;
+      if (songAlbum && item.albumName) {
+        const itemAlbum = normalizeTitle(item.albumName);
+        if (itemAlbum === songAlbum) albumBonus = EXACT_ALBUM_BONUS;
+        else if (jaroWinkler(songAlbum, itemAlbum) >= MIN_ALBUM_RATIO) {
+          albumBonus = SIMILAR_ALBUM_BONUS;
         }
       }
 
-      if (ratio <= 0.9) continue;
-      filteredResults.push(item);
+      const shownText = lines?.map((l) => l.text).join('\n') ?? plain ?? '';
+
+      candidates.push({
+        item,
+        lines,
+        plain,
+        sample: shownText.slice(0, CONSENSUS_SAMPLE_LENGTH),
+        language: detectLyricsLanguage(shownText),
+        durationDiff,
+        albumBonus,
+        consistent,
+        titleMatches,
+        versionMismatch,
+      });
     }
 
-    filteredResults.sort((a, b) => {
-      const left = Math.abs(a.duration - songDuration);
-      const right = Math.abs(b.duration - songDuration);
+    return candidates;
+  }
 
-      if (left <= 15 && right <= 15) {
-        const aSynced = Boolean(a.syncedLyrics);
-        const bSynced = Boolean(b.syncedLyrics);
-        if (aSynced !== bSynced) return aSynced ? -1 : 1;
+  /**
+   * Best first: the language the user picked for this song, then same
+   * version of the song, then synced lyrics over plain ones,
+   * then entries whose lyric fields agree (mixed-up entries are often the
+   * wrong language), then matching title, then closest duration (with a head
+   * start for results from the same album, or agreeing with most others).
+   */
+  private rank(candidates: Candidate[], preferred: LyricsLanguage | null) {
+    const consensus = new Map<Candidate, number>();
+    for (const c of candidates) {
+      const others = candidates.filter((o) => o !== c && o.sample);
+      const agreeing = others.filter((o) => sameLyrics(c.sample, o.sample));
+      consensus.set(
+        c,
+        others.length ? (agreeing.length / others.length) * CONSENSUS_BONUS : 0,
+      );
+    }
+
+    const score = (c: Candidate) =>
+      c.durationDiff - c.albumBonus - (consensus.get(c) ?? 0);
+
+    return candidates.sort(
+      (a, b) =>
+        Number(b.language === preferred) - Number(a.language === preferred) ||
+        Number(a.versionMismatch) - Number(b.versionMismatch) ||
+        Number(!!b.lines) - Number(!!a.lines) ||
+        Number(b.consistent) - Number(a.consistent) ||
+        Number(b.titleMatches) - Number(a.titleMatches) ||
+        score(a) - score(b),
+    );
+  }
+
+  async search(songInfo: SearchSongInfo): Promise<LyricResult | null> {
+    const { title, alternativeTitle, artist, album, videoId } = songInfo;
+    const preferred = getPreferredLanguage(videoId);
+
+    // Searches from most to least specific. Each one only runs while no
+    // good result (in the preferred language, if any) has been found yet.
+    const searches: Record<string, string>[] = [];
+    if (album) {
+      searches.push({
+        artist_name: artist,
+        track_name: title,
+        album_name: album,
+      });
+    }
+    searches.push({ artist_name: artist, track_name: title });
+    if (config()?.showLyricsEvenIfInexact) {
+      searches.push({ q: alternativeTitle || title });
+      if (alternativeTitle) searches.push({ q: title });
+    }
+
+    const seen = new Set<number>();
+    const candidates: Candidate[] = [];
+    for (const params of searches) {
+      let data: LRCLIBSearchResponse;
+      try {
+        data = await this.fetchResults(params);
+      } catch (error) {
+        // A failing fallback search shouldn't throw away what was found
+        if (candidates.length) break;
+        throw error;
       }
 
-      return left - right;
-    });
+      const fresh = data.filter((item) => !seen.has(item.id));
+      fresh.forEach((item) => seen.add(item.id));
+      candidates.push(...this.toCandidates(fresh, songInfo));
 
-    const closestResult = filteredResults[0];
-    if (!closestResult) {
-      return null;
+      // Stop once a result passes every check, not just any result. Without a
+      // preferred language, a romanized match from the album search doesn't
+      // stop the track-only one, which may find the lyrics in the song's own
+      // script (and so let the user pick between them).
+      const isGoodLanguage = (c: Candidate) =>
+        preferred
+          ? c.language === preferred
+          : c.language !== 'romanized' || !params.album_name;
+      if (
+        candidates.some(
+          (c) =>
+            c.lines &&
+            c.consistent &&
+            c.titleMatches &&
+            !c.versionMismatch &&
+            isGoodLanguage(c),
+        )
+      ) {
+        break;
+      }
     }
 
-    if (Math.abs(closestResult.duration - songDuration) > 15) {
-      return null;
-    }
-
-    const raw = closestResult.syncedLyrics;
-    const plain = closestResult.plainLyrics;
-    if (!raw && !plain) {
-      return null;
-    }
+    const best = this.rank(candidates, preferred)[0];
+    if (!best) return null;
 
     return {
-      title: closestResult.trackName,
-      artists: closestResult.artistName
-        .split(/[&,]|\s+(?:feat\.?|ft\.?)\s+/i)
-        .map((i) => i.trim())
-        .filter(Boolean),
-      lines: raw
-        ? LRC.parse(raw).lines.map((l) => ({
-            ...l,
-            status: 'upcoming' as const,
-          }))
-        : undefined,
-      lyrics: plain ?? undefined,
+      title: best.item.trackName,
+      artists: best.item.artistName.split(/[&,]/g),
+      lines: best.lines?.map((l) => ({
+        ...l,
+        status: 'upcoming' as const,
+      })),
+      lyrics: best.plain,
+      language: best.language,
+      languages: [
+        ...new Set(
+          candidates
+            .map((c) => c.language)
+            .filter((l): l is LyricsLanguage => !!l),
+        ),
+      ],
     };
   }
 }
@@ -282,6 +396,6 @@ type LRCLIBSearchResponse = {
   albumName: string;
   duration: number;
   instrumental: boolean;
-  plainLyrics: string | null;
-  syncedLyrics: string | null;
+  plainLyrics: string;
+  syncedLyrics: string;
 }[];
