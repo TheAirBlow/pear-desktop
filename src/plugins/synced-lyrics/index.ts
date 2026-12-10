@@ -3,6 +3,7 @@ import { createPlugin } from '@/utils';
 
 import { backend } from './backend';
 import { menu } from './menu';
+import { defaultEnabledProviders } from './providers';
 import { renderer } from './renderer';
 import style from './style.css?inline';
 
@@ -21,18 +22,16 @@ export default createPlugin<
   addedVersion: '3.5.X',
   config: {
     enabled: false,
+    enabledProviders: { ...defaultEnabledProviders },
     preciseTiming: true,
     showLyricsEvenIfInexact: true,
     showTimeCodes: false,
     defaultTextString: '♪',
     lineEffect: 'fancy',
     romanization: true,
-<<<<<<< HEAD
     useYTMLyricsWithoutProxy: false,
-=======
     bigRomanization: true,
     bigLyrics: false,
->>>>>>> pr/4580
   },
 
   menu,

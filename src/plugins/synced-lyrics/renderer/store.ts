@@ -4,8 +4,10 @@ import { createStore } from 'solid-js/store';
 import { getSongInfo } from '@/providers/song-info-front';
 
 import { reactiveOwner } from './reactive-root';
+import { config } from './renderer';
 
 import {
+  getEnabledProviders,
   type ProviderName,
   providerNames,
   type ProviderState,
@@ -58,6 +60,18 @@ interface SearchCache {
 
 // TODO: Maybe use localStorage for the cache.
 const searchCache = new Map<VideoId, SearchCache>();
+
+// Providers enabled after a song was searched are searched on demand
+export const syncEnabledProviders = () => {
+  const info = getSongInfo();
+  const cache = info.videoId ? searchCache.get(info.videoId) : undefined;
+  if (!cache) return;
+
+  for (const name of getEnabledProviders(config())) {
+    const { state, data, error } = cache.data[name];
+    if (state === 'done' && !data && !error) retrySearch(name, info);
+  }
+};
 export const fetchLyrics = (info: SongInfo) => {
   if (searchCache.has(info.videoId)) {
     const cache = searchCache.get(info.videoId)!;
@@ -100,14 +114,24 @@ export const fetchLyrics = (info: SongInfo) => {
 
   const tasks: Promise<void>[] = [];
 
-  // prettier-ignore
-  for (
-    const [providerName, provider] of Object.entries(providers) as [
+  const enabled = getEnabledProviders(config());
+  for (const [providerName, provider] of Object.entries(providers) as [
     ProviderName,
     LyricProvider,
-  ][]
-    ) {
+  ][]) {
     const pCache = cache.data[providerName];
+
+    // A disabled provider is settled as empty without being searched
+    if (!enabled.includes(providerName)) {
+      Object.assign(pCache, { state: 'done', data: null });
+      if (getSongInfo().videoId === info.videoId) {
+        setLyricsStore('lyrics', (old) => ({
+          ...old,
+          [providerName]: { state: 'done', data: null, error: null },
+        }));
+      }
+      continue;
+    }
 
     tasks.push(
       provider

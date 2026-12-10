@@ -11,7 +11,7 @@ import {
   setConfig,
   setCurrentTime,
 } from './renderer';
-import { currentLyrics, fetchLyrics } from './store';
+import { currentLyrics, fetchLyrics, syncEnabledProviders } from './store';
 import { romanize, selectors, tabStates } from './utils';
 
 import type { SyncedLyricsPluginConfig } from '../types';
@@ -36,6 +36,7 @@ export const renderer = createRenderer<
 >({
   onConfigChange(newConfig) {
     setConfig(newConfig);
+    syncEnabledProviders();
   },
 
   observerCallback(mutations: MutationRecord[]) {

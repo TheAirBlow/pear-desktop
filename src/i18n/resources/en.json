@@ -1080,6 +1080,10 @@
         "big-lyrics": {
           "label": "Big lyrics layout",
           "tooltip": "Make the lyrics panel wider and the lyrics much bigger"
+        },
+        "providers": {
+          "label": "Providers",
+          "tooltip": "Enable or disable lyrics providers"
         }
       },
       "lyrics-language": {
