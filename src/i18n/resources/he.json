@@ -654,7 +654,8 @@
         "permission-changed": "הרשאות לMusic Together השתנו ל-\"{{permission}}\"",
         "remove-song-failed": "נכשל בהסרת השיר",
         "user-connected": "{{name}} הצטרף/ה ל-Music Together",
-        "user-disconnected": "{{name}} עזב/ה את Music Together"
+        "user-disconnected": "{{name}} עזב/ה את Music Together",
+        "song-added": "הפריט נוסף לתור ההשמעה המשותף"
       }
     },
     "navigation": {
