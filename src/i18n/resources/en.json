@@ -1041,6 +1041,10 @@
     "toast-autoclose": {
       "description": "Automatically close YouTube Music toasts after three seconds",
       "name": "Toast Auto-Close"
+    },
+    "dismiss-multidevice-popup": {
+      "name": "Dismiss Multidevice Popup",
+      "description": "Automatically closes the \"Listen on this device\" popup that appears when playback starts on another device."
     }
   }
 }
