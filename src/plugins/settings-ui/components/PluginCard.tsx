@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 
 import { Switch } from './Controls';
 import { Icon } from './Icon';
+import { PluginMenu } from './PluginMenu';
 import { SettingsField } from './SettingsField';
 
 import type { CustomFieldContext, SettingsGroup } from '@/types/settings';
@@ -16,6 +17,9 @@ export interface PluginCardProps {
   hasSettings: boolean;
   expanded: boolean;
   groups: SettingsGroup[];
+  /** Plugin whose menu stands in for a settings schema */
+  menuId?: string;
+  onMenuChange: () => void;
   onToggle: (enabled: boolean) => void;
   onExpand: () => void;
   getValue: (key: string) => unknown;
@@ -76,6 +80,9 @@ export const PluginCard = (props: PluginCardProps) => (
 
     <Show when={props.hasSettings && props.expanded}>
       <div class="sui-card__body">
+        <Show when={props.menuId}>
+          {(id) => <PluginMenu id={id()} onChange={props.onMenuChange} />}
+        </Show>
         <For each={props.groups}>
           {(group) => (
             <>

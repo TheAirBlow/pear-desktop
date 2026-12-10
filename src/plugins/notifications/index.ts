@@ -46,6 +46,11 @@ export default createPlugin({
   settings: [
     {
       type: 'switch',
+      key: 'notifyOnLikeChange',
+      label: () => t('plugins.notifications.menu.notify-on-like-change'),
+    },
+    {
+      type: 'switch',
       key: 'unpauseNotification',
       label: () => t('plugins.notifications.menu.unpause-notification'),
     },

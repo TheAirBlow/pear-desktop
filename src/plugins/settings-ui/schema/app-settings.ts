@@ -63,6 +63,17 @@ export const buildAppSections = async (): Promise<AppSection[]> => {
               key: 'options.resumeOnStart',
               label: () => t('main.menu.options.submenu.resume-on-start'),
             },
+            {
+              type: 'switch',
+              key: 'options.stripMusicFromSharedLinks',
+              label: () =>
+                t('main.menu.options.submenu.strip-music-from-shared-links'),
+            },
+            {
+              type: 'switch',
+              key: 'session.singleInstanceLock',
+              label: () => t('main.menu.options.submenu.single-instance-lock'),
+            },
           ],
         },
         {
@@ -141,6 +152,26 @@ export const buildAppSections = async (): Promise<AppSection[]> => {
                 t(
                   'main.menu.options.submenu.visual-tweaks.submenu.like-buttons.swap',
                 ),
+            },
+          ],
+        },
+        {
+          title: () =>
+            t('main.menu.options.submenu.visual-tweaks.submenu.theme.label'),
+          fields: [
+            {
+              type: 'files',
+              key: 'options.themes',
+              label: () =>
+                t(
+                  'main.menu.options.submenu.visual-tweaks.submenu.theme.label',
+                ),
+              buttonLabel: () =>
+                t(
+                  'main.menu.options.submenu.visual-tweaks.submenu.theme.submenu.import-css-file',
+                ),
+              filters: [{ name: 'CSS Files', extensions: ['css'] }],
+              restartNeeded: true,
             },
           ],
         },

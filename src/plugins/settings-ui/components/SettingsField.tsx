@@ -1,6 +1,7 @@
 import {
   createResource,
   createSignal,
+  For,
   Show,
   Switch as SwitchFlow,
   Match,
@@ -28,6 +29,7 @@ import type {
   CustomField,
   CustomFieldContext,
   FieldAccessors,
+  FilesField,
   NumberField,
   SelectField,
   SettingField,
@@ -228,6 +230,14 @@ export const SettingsField = (props: SettingsFieldProps) => {
           })()}
         </Match>
 
+        <Match when={field().type === 'files'}>
+          <FilesControl
+            field={field() as FilesField}
+            onChange={props.onChange}
+            value={props.value}
+          />
+        </Match>
+
         <Match when={field().type === 'action'}>
           {(() => {
             const f = field() as ActionField;
@@ -276,6 +286,41 @@ export const SettingsField = (props: SettingsFieldProps) => {
           })()}
         </Match>
       </SwitchFlow>
+    </div>
+  );
+};
+
+const FilesControl = (p: {
+  field: FilesField;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) => {
+  const paths = () => (Array.isArray(p.value) ? (p.value as string[]) : []);
+  const add = async () => {
+    const path = await pickFile(p.field.filters);
+    if (path && !paths().includes(path)) p.onChange([...paths(), path]);
+  };
+  return (
+    <div class="sui-field__control">
+      <For each={paths()}>
+        {(path) => (
+          <div class="sui-file">
+            <span class="sui-file__path">{path}</span>
+            <button
+              aria-label={t('settings-ui.remove')}
+              class="sui-refreshbtn"
+              onClick={() => p.onChange(paths().filter((it) => it !== path))}
+              title={t('settings-ui.remove')}
+              type="button"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        )}
+      </For>
+      <button class="sui-fieldbtn" onClick={() => add()} type="button">
+        {p.field.buttonLabel()}
+      </button>
     </div>
   );
 };

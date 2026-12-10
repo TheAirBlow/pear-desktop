@@ -62,6 +62,13 @@ export interface NumberField extends SettingFieldBase {
   placeholder?: () => string;
 }
 
+/** A list of picked files, stored as their paths */
+export interface FilesField extends SettingFieldBase {
+  type: 'files';
+  buttonLabel: () => string;
+  filters?: { name: string; extensions: string[] }[];
+}
+
 export interface FieldAccessors {
   getValue: (key: string) => unknown;
   setValue: (key: string, value: unknown) => void;
@@ -96,6 +103,7 @@ export type SettingField =
   | MultiSelectField
   | NumberField
   | ActionField
+  | FilesField
   | CustomField;
 
 export interface SettingsGroup {
@@ -108,6 +116,16 @@ export interface SettingsGroup {
  * untitled group) or an explicit list of titled groups.
  */
 export type SettingsSchema = SettingField[] | SettingsGroup[];
+
+/** A serialized application menu item */
+export interface MenuNode {
+  label: string;
+  description?: string;
+  type: 'normal' | 'checkbox' | 'radio' | 'submenu' | 'separator';
+  checked: boolean;
+  enabled: boolean;
+  children?: MenuNode[];
+}
 
 export const isSettingsGroups = (
   schema: SettingsSchema,

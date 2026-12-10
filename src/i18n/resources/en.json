@@ -1845,6 +1845,7 @@
     "later": "Later",
     "restart-pill": "restart",
     "restart-pill-hint": "Requires restart",
+    "remove": "Remove",
     "refresh-options": "Refresh options",
     "about": {
       "tagline": "A feature-rich desktop app for YouTube Music",

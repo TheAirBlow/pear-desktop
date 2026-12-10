@@ -11,7 +11,7 @@ import type { PluginConfig } from '@/types/plugins';
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron';
 
 const menuTemplateMap: Record<string, MenuItemConstructorOptions[]> = {};
-const createContext = (
+export const createContext = (
   id: string,
   win: BrowserWindow,
 ): MenuContext<PluginConfig> => ({

@@ -183,6 +183,11 @@ export default createPlugin({
       label: () => t('plugins.precise-volume.settings.arrows-shortcut'),
     },
     {
+      type: 'switch',
+      key: 'mediaVolumeKeys',
+      label: () => t('plugins.precise-volume.menu.media-volume-keys'),
+    },
+    {
       type: 'text',
       key: 'globalShortcuts.volumeUp',
       label: () => t('plugins.precise-volume.settings.shortcut-up'),

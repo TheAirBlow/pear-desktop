@@ -13,7 +13,15 @@ import * as config from '@/config';
 import { restart } from '@/providers/app-controls';
 import { createBackend } from '@/utils';
 
+import { clickMenuItem, getMenuNodes, getMenuPluginIds } from './menu-bridge';
+
 import type { SettingsUIConfig } from './index';
+
+// The stored config plus state that only lives in this session
+const snapshot = () => ({
+  ...config.getStore(),
+  session: { singleInstanceLock: app.hasSingleInstanceLock() },
+});
 
 export const backend = createBackend<
   { unwatch: (() => void) | undefined },
@@ -24,11 +32,23 @@ export const backend = createBackend<
   start(ctx) {
     const { ipc, window } = ctx;
 
-    ipc.handle('ytmd-sui:load-store', () => config.getStore());
+    ipc.handle('ytmd-sui:load-store', () => snapshot());
+
+    ipc.handle('ytmd-sui:menu-plugins', () => getMenuPluginIds());
+    ipc.handle('ytmd-sui:menu', (id: string) => getMenuNodes(id, window));
+    ipc.handle('ytmd-sui:menu-click', (id: string, path: number[]) =>
+      clickMenuItem(id, path, window),
+    );
 
     ipc.handle('ytmd-sui:option-set', (key: string, value: unknown) => {
       if (typeof key !== 'string' || !key) return;
+      if (key === 'session.singleInstanceLock') {
+        if (value) app.requestSingleInstanceLock();
+        else app.releaseSingleInstanceLock();
+        return;
+      }
       config.set(key, value);
+      if (key === 'options.alwaysOnTop') window.setAlwaysOnTop(Boolean(value));
     });
 
     ipc.handle('ytmd-sui:plugin-toggle', (id: string, enabled: boolean) => {
@@ -77,7 +97,7 @@ export const backend = createBackend<
     );
 
     this.unwatch = config.watch(() => {
-      const store = config.getStore();
+      const store = snapshot();
       // Broadcast to every window: the injected modal lives in the main
       // window, but the standalone tray settings window is a separate
       // BrowserWindow that must also stay in sync.
@@ -95,6 +115,9 @@ export const backend = createBackend<
 
     for (const channel of [
       'ytmd-sui:load-store',
+      'ytmd-sui:menu-plugins',
+      'ytmd-sui:menu',
+      'ytmd-sui:menu-click',
       'ytmd-sui:option-set',
       'ytmd-sui:plugin-toggle',
       'ytmd-sui:pick-path',

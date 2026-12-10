@@ -40,6 +40,7 @@ interface PluginMeta {
   restartNeeded: boolean;
   config: Record<string, unknown>;
   groups: SettingsGroup[];
+  menuId?: string;
   hasSettings: boolean;
 }
 
@@ -87,6 +88,7 @@ export const SettingsModal = (props: {
   };
   const [plugins] = createResource<PluginMeta[]>(async () => {
     const stubs = await allPlugins();
+    const menuPlugins = new Set(await bridge.menuPlugins());
     return Object.entries(stubs)
       .filter(([id]) => id !== 'settings-ui')
       .map(([id, def]) => {
@@ -100,7 +102,9 @@ export const SettingsModal = (props: {
           restartNeeded: Boolean(def.restartNeeded),
           config: (def.config ?? { enabled: false }) as Record<string, unknown>,
           groups,
-          hasSettings: groups.length > 0,
+          menuId: !def.settings && menuPlugins.has(id) ? id : undefined,
+          hasSettings:
+            groups.length > 0 || (!def.settings && menuPlugins.has(id)),
         } satisfies PluginMeta;
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -427,12 +431,27 @@ export const SettingsModal = (props: {
                     <PluginCard
                       description={block.meta.description}
                       enabled={pluginEnabled(block.meta)}
-                      expanded={block.groups.length > 0}
+                      expanded={
+                        block.groups.length > 0 || expanded() === block.meta.id
+                      }
                       getValue={(key) => pluginVal(block.meta, key)}
                       groups={block.groups}
-                      hasSettings={block.groups.length > 0}
+                      hasSettings={
+                        block.groups.length > 0 || Boolean(block.meta.menuId)
+                      }
+                      menuId={block.meta.menuId}
                       name={block.meta.name}
-                      onExpand={() => {}}
+                      onExpand={() =>
+                        setExpanded((cur) =>
+                          cur === block.meta.id ? null : block.meta.id,
+                        )
+                      }
+                      onMenuChange={() =>
+                        flagIfRestart(
+                          { type: 'plugin', id: block.meta.id },
+                          block.meta.restartNeeded,
+                        )
+                      }
                       onToggle={(v) => togglePlugin(block.meta, v)}
                       resolveComponent={resolveComponent}
                       restartNeeded={block.meta.restartNeeded}
@@ -473,6 +492,13 @@ export const SettingsModal = (props: {
                         getValue={(key) => pluginVal(meta, key)}
                         groups={meta.groups}
                         hasSettings={meta.hasSettings}
+                        menuId={meta.menuId}
+                        onMenuChange={() =>
+                          flagIfRestart(
+                            { type: 'plugin', id: meta.id },
+                            meta.restartNeeded,
+                          )
+                        }
                         name={meta.name}
                         onExpand={() =>
                           setExpanded((cur) =>

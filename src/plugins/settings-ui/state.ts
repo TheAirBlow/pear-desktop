@@ -3,6 +3,7 @@ import { createSignal } from 'solid-js';
 import type { defaultConfig } from '@/config/defaults';
 import type { RendererContext } from '@/types/contexts';
 import type { RestartRequirement } from '@/types/restart';
+import type { MenuNode } from '@/types/settings';
 
 export type StoreShape = typeof defaultConfig;
 export type PluginConfigMap = Record<
@@ -41,6 +42,11 @@ const pendingPluginWrites = new Map<
 const PLUGIN_SLIDER_DEBOUNCE_MS = 200;
 
 export const bridge = {
+  menuPlugins: () =>
+    ipc!.invoke('ytmd-sui:menu-plugins') as Promise<string[]>,
+  menu: (id: string) => ipc!.invoke('ytmd-sui:menu', id) as Promise<MenuNode[]>,
+  menuClick: (id: string, path: number[]) =>
+    ipc!.invoke('ytmd-sui:menu-click', id, path),
   loadStore: () => ipc!.invoke('ytmd-sui:load-store') as Promise<StoreShape>,
   optionSet: (key: string, value: unknown) =>
     ipc!.invoke('ytmd-sui:option-set', key, value),
