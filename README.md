@@ -351,3 +351,14 @@ This also hides the window buttons and drag area until the bar is shown again.
 With this option enabled, a bar shown in fullscreen stays visible until hidden with backtick.
 If the shortcut is unavailable on your keyboard layout, close the app, set
 `plugins.in-app-menu.hideBarWhenCollapsed` to `false` in your `config.json`, and restart.
+## macOS Vibrancy Theme (YouTube Music)
+
+Optional CSS theme for macOS that enhances glass/vibrancy styling.
+
+- CSS-only
+- No Electron changes
+- Optional
+- Tested on macOS Tahoe 26.2
+
+Note: macOS vibrancy must be enabled at the Electron window level
+for this theme to have effect.
