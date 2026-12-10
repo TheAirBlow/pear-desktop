@@ -42,6 +42,11 @@ export type PreciseVolumePluginConfig = {
     volumeDown: string;
   };
   /**
+   * Use the keyboard's media volume keys (VolumeUp / VolumeDown, e.g. a volume
+   * knob) to change the app volume instead of the system volume
+   */
+  mediaVolumeKeys: boolean;
+  /**
    * Plugin save volume between session here
    */
   savedVolume: number | undefined;
@@ -51,6 +56,7 @@ const backend = createBackend<
   {
     registeredShortcuts: Set<string>;
     configuredShortcuts: PreciseVolumePluginConfig['globalShortcuts'] | null;
+    mediaVolumeKeys: boolean;
     ipc: BackendContext<PreciseVolumePluginConfig>['ipc'] | null;
     registerShortcuts(config: PreciseVolumePluginConfig): void;
     unregisterShortcuts(): void;
@@ -59,6 +65,7 @@ const backend = createBackend<
 >({
   registeredShortcuts: new Set<string>(),
   configuredShortcuts: null,
+  mediaVolumeKeys: false,
   ipc: null,
   registerShortcuts(config: PreciseVolumePluginConfig) {
     const configuredShortcuts = {
@@ -69,10 +76,22 @@ const backend = createBackend<
 
     if (!this.ipc) return;
 
-    const shortcuts = [
+    const shortcuts: [string, boolean][] = [
       [configuredShortcuts.volumeUp, true],
       [configuredShortcuts.volumeDown, false],
-    ] as const;
+    ];
+    // A media key already bound as a custom shortcut keeps that binding
+    this.mediaVolumeKeys = Boolean(config.mediaVolumeKeys);
+    if (this.mediaVolumeKeys) {
+      for (const [key, toIncrease] of [
+        ['VolumeUp', true],
+        ['VolumeDown', false],
+      ] as const) {
+        if (!shortcuts.some(([accelerator]) => accelerator === key)) {
+          shortcuts.push([key, toIncrease]);
+        }
+      }
+    }
 
     for (const [accelerator, toIncrease] of shortcuts) {
       if (
@@ -118,7 +137,8 @@ const backend = createBackend<
       this.configuredShortcuts?.volumeUp ===
         (configuredShortcuts?.volumeUp ?? '') &&
       this.configuredShortcuts?.volumeDown ===
-        (configuredShortcuts?.volumeDown ?? '')
+        (configuredShortcuts?.volumeDown ?? '') &&
+      this.mediaVolumeKeys === Boolean(newConfig.mediaVolumeKeys)
     ) {
       return;
     }
@@ -145,6 +165,7 @@ export default createPlugin({
       volumeUp: '',
       volumeDown: '',
     },
+    mediaVolumeKeys: false,
     savedVolume: undefined,
   } as PreciseVolumePluginConfig,
   stylesheets: [hudStyle],
@@ -264,6 +285,14 @@ export default createPlugin({
           config.globalShortcuts?.volumeDown,
         ),
         click: (item) => promptGlobalShortcuts(config, item),
+      },
+      {
+        label: t('plugins.precise-volume.menu.media-volume-keys'),
+        type: 'checkbox',
+        checked: Boolean(config.mediaVolumeKeys),
+        click(item) {
+          changeOptions({ mediaVolumeKeys: item.checked }, config);
+        },
       },
       {
         label: t('plugins.precise-volume.menu.custom-volume-steps'),
