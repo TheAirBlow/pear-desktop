@@ -1833,7 +1833,7 @@
     "name": "Settings UI",
     "description": "Adds an in-app settings panel",
     "title": "Settings",
-    "open": "Open Settings…",
+    "open": "Open",
     "subtitle": "Pear Desktop",
     "search-placeholder": "Search settings",
     "search-results": "Search results",
