@@ -1,5 +1,5 @@
 import { netFetch } from '../renderer';
-import { config } from '../renderer/renderer';
+import { config } from '../renderer/config';
 
 import type { LyricProvider, LyricResult, SearchSongInfo } from '../types';
 

@@ -1,4 +1,4 @@
-import { config } from '../renderer/renderer';
+import { config } from '../renderer/config';
 
 import type { LyricProvider, LyricResult, SearchSongInfo } from '../types';
 import type { MusicPlayerAppElement } from '@/types/music-player-app-element';

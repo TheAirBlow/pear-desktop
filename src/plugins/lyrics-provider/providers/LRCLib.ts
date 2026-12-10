@@ -6,7 +6,7 @@ import {
   type LyricsLanguage,
 } from '../lyrics-language';
 import { LRC } from '../parsers/lrc';
-import { config } from '../renderer/renderer';
+import { config } from '../renderer/config';
 
 import type {
   LineLyrics,

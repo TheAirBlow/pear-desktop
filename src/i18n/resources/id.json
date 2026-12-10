@@ -614,6 +614,22 @@
         "fetched-lyrics": "Lirik yang diambil untuk Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Penyedia Pilihan",
+          "none": {
+            "label": "Tidak ada",
+            "tooltip": "Tidak ada penyedia pilihan"
+          },
+          "tooltip": "Pilih penyedia bawaan untuk dipakai"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Tampilkan lirik meskipun tidak tepat",
+          "tooltip": "Jika lagu tidak ditemukan, plugin akan mencoba lagi dengan kueri pencarian yang berbeda.\nHasil dari percobaan kedua mungkin tidak tepat."
+        }
+      }
+    },
     "music-together": {
       "description": "Bagikan daftar putar dengan yang lain. Saat host memainkan lagu, semua orang akan mendengarkan lagu yang sama",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Buat liriknya tersinkronisasi dengan sempurna",
           "tooltip": "Hitung hingga milidetik tampilan baris berikutnya (dapat berdampak kecil pada kinerja)"
         },
-        "preferred-provider": {
-          "label": "Penyedia Pilihan",
-          "none": {
-            "label": "Tidak ada",
-            "tooltip": "Tidak ada penyedia pilihan"
-          },
-          "tooltip": "Pilih penyedia bawaan untuk dipakai"
-        },
         "romanization": {
           "label": "Romanize Liriknya",
           "tooltip": "Apabila lirik berada dalam bahasa berbeda, cobalah untuk menampilkan versi latinnya."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Tampilkan lirik meskipun tidak tepat",
-          "tooltip": "Jika lagu tidak ditemukan, plugin akan mencoba lagi dengan kueri pencarian yang berbeda.\nHasil dari percobaan kedua mungkin tidak tepat."
         },
         "show-time-codes": {
           "label": "Tampilkan kode waktu",

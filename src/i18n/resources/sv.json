@@ -614,6 +614,22 @@
         "fetched-lyrics": "Hämtade låttexter från Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Föredragen leverantör",
+          "none": {
+            "label": "Ingen",
+            "tooltip": "Ingen föredragen leverantör"
+          },
+          "tooltip": "Välj vilken leverantör som ska användas som standard"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Visa låttexter även om matchningen är osäker",
+          "tooltip": "Om låten inte hittas försöker tillägget igen med en annan sökfråga.\nResultatet från det andra försöket kanske inte stämmer exakt."
+        }
+      }
+    },
     "music-together": {
       "description": "Dela en spellista med andra. När värden spelar en låt hör alla andra samma låt",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Synkronisera låttexterna exakt",
           "tooltip": "Beräkna till millisekunden när nästa rad ska visas (kan ha en liten inverkan på prestanda)"
         },
-        "preferred-provider": {
-          "label": "Föredragen leverantör",
-          "none": {
-            "label": "Ingen",
-            "tooltip": "Ingen föredragen leverantör"
-          },
-          "tooltip": "Välj vilken leverantör som ska användas som standard"
-        },
         "romanization": {
           "label": "Translitterera låttexter",
           "tooltip": "Om låttexterna är på ett annat språk försöker tillägget visa dem med latinska bokstäver."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Visa låttexter även om matchningen är osäker",
-          "tooltip": "Om låten inte hittas försöker tillägget igen med en annan sökfråga.\nResultatet från det andra försöket kanske inte stämmer exakt."
         },
         "show-time-codes": {
           "label": "Visa tidskoder",

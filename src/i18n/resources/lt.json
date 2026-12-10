@@ -610,6 +610,22 @@
         "fetched-lyrics": "Gauti žodžiai iš „Genius“"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Pageidaujamas tiekėjas",
+          "none": {
+            "label": "Jokio",
+            "tooltip": "Jokio pageidaujamo tiekėjo"
+          },
+          "tooltip": "Pasirinkti numatytąjį tiekėją kurį naudoti"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Rodyti dainos žodžius, net jei jie netikslūs",
+          "tooltip": "Jeigu daina nerasta, įskiepis bando iš naujo su skirtinga paieškos užklausa.\nAntro bandymo rezultatas gali būti netikslus."
+        }
+      }
+    },
     "music-together": {
       "description": "Pasidalinti grojaraščiu su kitais. Kai vedėjas paleis dainą, visi kiti girdės tą pačią dainą",
       "dialog": {
@@ -887,21 +903,9 @@
           "label": "Tobulai sinchronizuoti dainos žodžius",
           "tooltip": "Apskaičiuoti kitos eilutės rodymą milisekundės tikslumu (gali turėti nedidelę įtaką našumui)"
         },
-        "preferred-provider": {
-          "label": "Pageidaujamas tiekėjas",
-          "none": {
-            "label": "Jokio",
-            "tooltip": "Jokio pageidaujamo tiekėjo"
-          },
-          "tooltip": "Pasirinkti numatytąjį tiekėją kurį naudoti"
-        },
         "romanization": {
           "label": "Romanizuoti dainos žodžius",
           "tooltip": "jei dainos žodžiai yra kita kalba, bandyti pateikti lotyniškų ženklų versiją."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Rodyti dainos žodžius, net jei jie netikslūs",
-          "tooltip": "Jeigu daina nerasta, įskiepis bando iš naujo su skirtinga paieškos užklausa.\nAntro bandymo rezultatas gali būti netikslus."
         },
         "show-time-codes": {
           "label": "Rodyti laiko žymes",

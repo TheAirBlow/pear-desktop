@@ -615,6 +615,22 @@
         "fetched-lyrics": "Letras obtenidas de Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Proveedor preferido",
+          "none": {
+            "label": "Ninguno",
+            "tooltip": "Ningún proveedor preferido"
+          },
+          "tooltip": "Elige el proveedor predeterminado que deseas usar"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Mostrar la letra aunque sea inexacta",
+          "tooltip": "Si no se encuentra la canción, el plugin vuelve a intentarlo con una búsqueda diferente.\nEl resultado del segundo intento puede no ser exacto."
+        }
+      }
+    },
     "music-together": {
       "description": "Comparte una lista de reproducción con los demás. Cuando el anfitrión reproduzca una canción, todos los demás escucharán la misma",
       "dialog": {
@@ -892,14 +908,6 @@
           "label": "Haz que la letra esté perfectamente sincronizada",
           "tooltip": "Calcular al milisegundo la visualización de la siguiente línea (puede tener un pequeño impacto en el rendimiento)"
         },
-        "preferred-provider": {
-          "label": "Proveedor preferido",
-          "none": {
-            "label": "Ninguno",
-            "tooltip": "Ningún proveedor preferido"
-          },
-          "tooltip": "Elige el proveedor predeterminado que deseas usar"
-        },
         "romanization": {
           "label": "Romanizar letras",
           "tooltip": "Si la letra está en un idioma diferente, intenta mostrar una versión en latín."
@@ -907,10 +915,6 @@
         "big-romanization": {
           "label": "Letras romanizadas grandes",
           "tooltip": "Las letras romanizadas se ven en grande y los kanjis, hangul, etc. en pequeño."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Mostrar la letra aunque sea inexacta",
-          "tooltip": "Si no se encuentra la canción, el plugin vuelve a intentarlo con una búsqueda diferente.\nEl resultado del segundo intento puede no ser exacto."
         },
         "show-time-codes": {
           "label": "Visualización del código de tiempo",

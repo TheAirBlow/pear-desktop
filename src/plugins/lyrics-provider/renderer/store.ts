@@ -1,10 +1,8 @@
-import { createMemo, createSignal, runWithOwner } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import { getSongInfo } from '@/providers/song-info-front';
 
-import { reactiveOwner } from './reactive-root';
-import { config } from './renderer';
+import { config } from './config';
 
 import {
   getEnabledProviders,
@@ -40,15 +38,7 @@ export const [lyricsStore, setLyricsStore] = createStore<LyricsStore>({
   },
 });
 
-// While a menu of the picker is open, the picker must stay visible
-export const [pickerMenuOpen, setPickerMenuOpen] = createSignal(false);
-
-export const currentLyrics = runWithOwner(reactiveOwner, () =>
-  createMemo(() => {
-    const provider = lyricsStore.provider;
-    return lyricsStore.lyrics[provider];
-  }),
-)!;
+export const currentLyrics = () => lyricsStore.current;
 
 type VideoId = string;
 

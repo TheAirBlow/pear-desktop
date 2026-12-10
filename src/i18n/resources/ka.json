@@ -549,6 +549,18 @@
         "romanized-lyrics": "რომანიზებული სიმღერის ტექსტი"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "none": {
+            "label": "არცერთი"
+          }
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "სიმღერის ტექსტის ჩვენება, თუნდაც არაზუსტი იყოს"
+        }
+      }
+    },
     "music-together": {
       "description": "გააზიარეთ პლეილისტი სხვებთან. როდესაც ჰოსტი ჩართავს სიმღერას, ყველა იმავე სიმღერას მოისმენს",
       "dialog": {
@@ -786,16 +798,8 @@
         "precise-timing": {
           "label": "სიმღერის ტექსტის ზუსტი სინქრონიზაცია"
         },
-        "preferred-provider": {
-          "none": {
-            "label": "არცერთი"
-          }
-        },
         "romanization": {
           "tooltip": "თუ სიმღერის ტექსტი სხვა ენაზეა, ლათინური ვერსიის ჩვენება."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "სიმღერის ტექსტის ჩვენება, თუნდაც არაზუსტი იყოს"
         },
         "show-time-codes": {
           "label": "დროის კოდების ჩვენება",

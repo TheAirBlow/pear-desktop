@@ -595,6 +595,22 @@
         "fetched-lyrics": "Dobavljen tekst pesme sa Genius-a"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Preferirani dobavljač",
+          "none": {
+            "label": "Nijedan",
+            "tooltip": "Bez preferiranog dobavljača"
+          },
+          "tooltip": "Izaberite podrazumevanog dobavljača kog ćete koristiti"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Prikaži tekst pesme čak iako nije tačan",
+          "tooltip": "Ako pesma nije pronađena, produžetak će pokušati ponovo sa novim upitom za pretragu.\nRezultat iz drugog pokušaja možda neće biti tačan."
+        }
+      }
+    },
     "music-together": {
       "description": "Podeli plejlistu sa drugima. Kada domaćin (host) pusti pesmu, svi ostali će čuti istu pesmu",
       "dialog": {
@@ -854,21 +870,9 @@
           "label": "Učini da tekst pesme bude savršeno usklađen",
           "tooltip": "Izračunaj do milisekunde prikaz sledeće linije teksta (može malo uticati na učinak)"
         },
-        "preferred-provider": {
-          "label": "Preferirani dobavljač",
-          "none": {
-            "label": "Nijedan",
-            "tooltip": "Bez preferiranog dobavljača"
-          },
-          "tooltip": "Izaberite podrazumevanog dobavljača kog ćete koristiti"
-        },
         "romanization": {
           "label": "Romanizuj tekstove pesama",
           "tooltip": "Ako je tekst pesme na drugom jeziku, pokušaj da ga prikažeš u latiničnoj varijanti."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Prikaži tekst pesme čak iako nije tačan",
-          "tooltip": "Ako pesma nije pronađena, produžetak će pokušati ponovo sa novim upitom za pretragu.\nRezultat iz drugog pokušaja možda neće biti tačan."
         },
         "show-time-codes": {
           "label": "Prikaži vremenske oznake",

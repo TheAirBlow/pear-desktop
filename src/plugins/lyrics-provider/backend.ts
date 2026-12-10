@@ -25,11 +25,11 @@ const handlers = {
 
 export const backend = createBackend({
   start(ctx) {
-    ctx.ipc.handle('synced-lyrics:fetch', (url: string, init?: RequestInit) =>
+    ctx.ipc.handle('lyrics-provider:fetch', (url: string, init?: RequestInit) =>
       handlers.fetch(url, init),
     );
   },
   stop(ctx) {
-    ctx.ipc.removeHandler('synced-lyrics:fetch');
+    ctx.ipc.removeHandler('lyrics-provider:fetch');
   },
 });

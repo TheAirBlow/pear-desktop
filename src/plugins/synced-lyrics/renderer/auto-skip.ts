@@ -4,10 +4,10 @@ import { t } from '@/i18n';
 import { getSongInfo } from '@/providers/song-info-front';
 
 import { config } from './renderer';
-import { lyricsStore } from './store';
+import { lyricsStore } from '@/plugins/lyrics-provider/renderer/store';;
 
-import { detectLyricsLanguage } from '../lyrics-language';
-import { providerNames } from '../providers';
+import { detectLyricsLanguage } from '@/plugins/lyrics-provider/lyrics-language';
+import { providerNames } from '@/plugins/lyrics-provider/providers';
 
 import type { MusicPlayer } from '@/types/music-player';
 import type { MusicPlayerAppElement } from '@/types/music-player-app-element';

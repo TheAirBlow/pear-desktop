@@ -614,6 +614,22 @@
         "fetched-lyrics": "為 Genius 取得字幕"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "偏好提供者",
+          "none": {
+            "label": "無",
+            "tooltip": "沒有偏好的提供者"
+          },
+          "tooltip": "選擇預設的歌詞提供者"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "即使不精確依然強制顯示歌詞",
+          "tooltip": "當找不到符合該歌曲的歌詞時，該功能會嘗試不同的搜尋方式。\n使用不同的搜尋方式會導致不精確的結果。"
+        }
+      }
+    },
     "music-together": {
       "description": "與他人共享播放清單。當主持人播放歌曲時，其他成員也會同步收聽",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "使歌詞完美同步",
           "tooltip": "更精確的計算下一行歌詞的顯示 (將會降低些許效能)"
         },
-        "preferred-provider": {
-          "label": "偏好提供者",
-          "none": {
-            "label": "無",
-            "tooltip": "沒有偏好的提供者"
-          },
-          "tooltip": "選擇預設的歌詞提供者"
-        },
         "romanization": {
           "label": "羅馬拼音化歌詞",
           "tooltip": "如果歌詞使用不同語言，嘗試使用拉丁文顯示。"
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "即使不精確依然強制顯示歌詞",
-          "tooltip": "當找不到符合該歌曲的歌詞時，該功能會嘗試不同的搜尋方式。\n使用不同的搜尋方式會導致不精確的結果。"
         },
         "show-time-codes": {
           "label": "顯示時間線",

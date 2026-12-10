@@ -614,6 +614,14 @@
         "fetched-lyrics": "Lirik yang diambil untuk Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "show-lyrics-even-if-inexact": {
+          "label": "Tunjukkan lirik walaupun tidak tepat",
+          "tooltip": "Jika lagu tidak ditemui, plugin cuba lagi dengan pertanyaan carian yang berbeza. \nHasil dari percubaan kedua mungkin tidak tepat."
+        }
+      }
+    },
     "music-together": {
       "description": "Kongsi senarai main dengan orang lain. Apabila hos memainkan lagu, semua orang akan mendengar lagu yang sama",
       "dialog": {
@@ -755,10 +763,6 @@
         "not-found": "⚠️ Tak ada liriks untuk lagu ini."
       },
       "menu": {
-        "show-lyrics-even-if-inexact": {
-          "label": "Tunjukkan lirik walaupun tidak tepat",
-          "tooltip": "Jika lagu tidak ditemui, plugin cuba lagi dengan pertanyaan carian yang berbeza. \nHasil dari percubaan kedua mungkin tidak tepat."
-        },
         "show-time-codes": {
           "tooltip": "Tunjukkan kod masa di sebelah lirik"
         }

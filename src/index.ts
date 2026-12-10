@@ -271,6 +271,8 @@ const initHook = async (win: BrowserWindow) => {
       unknown
     >;
 
+    config.plugins.enableDependencies().catch(console.error);
+
     Object.entries(newPluginConfigList).forEach(([id, newPluginConfig]) => {
       const isEqual = deepEqual(oldPluginConfigList[id], newPluginConfig);
 
@@ -857,6 +859,7 @@ app.whenReady().then(async () => {
     }
   });
 
+  await config.plugins.enableDependencies();
   mainWindow = await createMainWindow();
   await setApplicationMenu(mainWindow);
   await refreshMenu(mainWindow);

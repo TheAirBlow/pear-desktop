@@ -614,6 +614,22 @@
         "fetched-lyrics": "Şarkı sözleri genius tarafından alındı"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Tercih edilen Sağlayıcı",
+          "none": {
+            "label": "Hiçbiri",
+            "tooltip": "Varsayılan sağlayıcı yok"
+          },
+          "tooltip": "Kullanmak İçin varsayılan sağlayıcıyı seçin"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Kesin olmasa bile şarkı sözlerini gösterin",
+          "tooltip": "Şarkı bulunamazsa, eklenti farklı bir arama sorgusuyla tekrar dener. \nİkinci denemenin sonucu tam olmayabilir."
+        }
+      }
+    },
     "music-together": {
       "description": "Oynatma listesini başkalarıyla paylaşın. Sunucu sahibi bir şarkı çaldığında, diğer herkes aynı şarkıyı duyacak",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Şarkı sözlerini mükemmel şekilde senkronize edin",
           "tooltip": "Bir sonraki satırın görüntülenmesini milisaniyesine kadar hesaplayın (performans üzerinde küçük bir etkisi olabilir)"
         },
-        "preferred-provider": {
-          "label": "Tercih edilen Sağlayıcı",
-          "none": {
-            "label": "Hiçbiri",
-            "tooltip": "Varsayılan sağlayıcı yok"
-          },
-          "tooltip": "Kullanmak İçin varsayılan sağlayıcıyı seçin"
-        },
         "romanization": {
           "label": "Sözleri Romanize Et",
           "tooltip": "Sözler başka bir dilde gözüküyorsa, Latin versiyonunu dene."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Kesin olmasa bile şarkı sözlerini gösterin",
-          "tooltip": "Şarkı bulunamazsa, eklenti farklı bir arama sorgusuyla tekrar dener. \nİkinci denemenin sonucu tam olmayabilir."
         },
         "show-time-codes": {
           "label": "Zaman kodlarını göster",

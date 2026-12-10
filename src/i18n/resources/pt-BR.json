@@ -614,6 +614,22 @@
         "fetched-lyrics": "Letras buscadas por Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Provedor Preferido",
+          "none": {
+            "label": "Nenhum",
+            "tooltip": "Sem provedor preferido"
+          },
+          "tooltip": "Escolha o provedor padrão para uso"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Mostrar letras mesmo que não sejam exatas",
+          "tooltip": "Se a música não for encontrada, o plugin tenta novamente com uma consulta de pesquisa diferente.\nO resultado da segunda tentativa pode não ser exato."
+        }
+      }
+    },
     "music-together": {
       "description": "Compartilhe uma playlist com outras pessoas. Quando o anfitrião toca uma música, todos os outros ouvirão",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Deixa as letras perfeitamente sincronizadas",
           "tooltip": "Calcular até o milissegundo a exibição da próxima linha (pode ter um pequeno impacto no desempenho)"
         },
-        "preferred-provider": {
-          "label": "Provedor Preferido",
-          "none": {
-            "label": "Nenhum",
-            "tooltip": "Sem provedor preferido"
-          },
-          "tooltip": "Escolha o provedor padrão para uso"
-        },
         "romanization": {
           "label": "Letras romanizadas",
           "tooltip": "Se as letras estiverem em um idioma diferente, tente exibir uma versão latina."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Mostrar letras mesmo que não sejam exatas",
-          "tooltip": "Se a música não for encontrada, o plugin tenta novamente com uma consulta de pesquisa diferente.\nO resultado da segunda tentativa pode não ser exato."
         },
         "show-time-codes": {
           "label": "Mostrar códigos de tempo",

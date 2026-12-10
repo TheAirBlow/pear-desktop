@@ -614,6 +614,22 @@
         "fetched-lyrics": "Testi recuperati per Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Provider preferito",
+          "none": {
+            "label": "Nessuno",
+            "tooltip": "Nessun provider preferito"
+          },
+          "tooltip": "Scegli quale provider predefinito utilizzare"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Mostra le lyric anche se incorrette",
+          "tooltip": "Se il brano non viene trovato, il plugin riprova con un'altra query di ricerca.\nIl risultato del secondo tentativo potrebbe non essere esatto."
+        }
+      }
+    },
     "music-together": {
       "description": "Condividi una playlist con altri. Quando l'Host riproduce un brano, tutti gli altri ascolteranno lo stesso brano",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Rendi i testi perfettamente sincronizzati",
           "tooltip": "Calcola al millisecondo la visualizzazione della riga successiva (può avere un piccolo impatto sulle prestazioni)"
         },
-        "preferred-provider": {
-          "label": "Provider preferito",
-          "none": {
-            "label": "Nessuno",
-            "tooltip": "Nessun provider preferito"
-          },
-          "tooltip": "Scegli quale provider predefinito utilizzare"
-        },
         "romanization": {
           "label": "Testi in caratteri occidentali",
           "tooltip": "Qualora il testo fosse scritto in una lingua non occidentale, prova a visualizzarlo in caratteri latini."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Mostra le lyric anche se incorrette",
-          "tooltip": "Se il brano non viene trovato, il plugin riprova con un'altra query di ricerca.\nIl risultato del secondo tentativo potrebbe non essere esatto."
         },
         "show-time-codes": {
           "label": "Mostra time code",

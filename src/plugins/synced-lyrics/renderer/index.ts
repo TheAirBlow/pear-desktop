@@ -1,6 +1,6 @@
-import { getSongInfo } from '@/providers/song-info-front';
 import { createEffect, onCleanup, runWithOwner } from 'solid-js';
 
+import { currentLyrics } from '@/plugins/lyrics-provider/renderer/store';
 import { createRenderer } from '@/utils';
 import { waitForElement } from '@/utils/wait-for-element';
 
@@ -12,20 +12,13 @@ import {
   setConfig,
   setCurrentTime,
 } from './renderer';
-import { currentLyrics, fetchLyrics, syncEnabledProviders } from './store';
 import { romanize, selectors, tabStates } from './utils';
 
 import type { SyncedLyricsPluginConfig } from '../types';
-import type { SongInfo } from '@/providers/song-info';
 import type { RendererContext } from '@/types/contexts';
 import type { MusicPlayer } from '@/types/music-player';
 
 export let _ytAPI: MusicPlayer | null = null;
-export let netFetch: (
-  url: string,
-  init?: RequestInit,
-) => Promise<[number, string, Record<string, string>]>;
-
 export const renderer = createRenderer<
   {
     observerCallback: MutationCallback;
@@ -37,7 +30,6 @@ export const renderer = createRenderer<
 >({
   onConfigChange(newConfig) {
     setConfig(newConfig);
-    syncEnabledProviders();
   },
 
   observerCallback(mutations: MutationRecord[]) {
@@ -86,18 +78,8 @@ export const renderer = createRenderer<
   },
 
   async start(ctx: RendererContext<SyncedLyricsPluginConfig>) {
-    netFetch = ctx.ipc.invoke.bind(ctx.ipc, 'synced-lyrics:fetch');
-
     setConfig(await ctx.getConfig());
 
-    ctx.ipc.on('peard:update-song-info', (info: SongInfo) => {
-      fetchLyrics(info);
-    });
-
-    // The first song's info can arrive while the plugin is still starting
-    // (before the listener above exists), so catch up with it
-    const current = getSongInfo();
-    if (current.videoId) fetchLyrics(current);
     // Broadcast enriched lyrics (text + romaji) for the mini-player window.
     // Guarded by a token so stale async runs are dropped.
     let broadcastToken = 0;

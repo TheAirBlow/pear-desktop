@@ -665,6 +665,22 @@
         "fetched-lyrics": "Liedtexte für Genius abgerufen"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Bevorzugter Anbieter",
+          "none": {
+            "label": "Keiner",
+            "tooltip": "Kein bevorzugter Anbieter"
+          },
+          "tooltip": "Standardanbieter auswählen"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Songtext anzeigen, auch wenn er ungenau ist",
+          "tooltip": "Wenn das Lied nicht gefunden wird, versucht das Plugin es erneut mit anderen Suchparametern.\nEs kann sein, dass die Ergebnisse des zweiten Versuchs ungenau sind."
+        }
+      }
+    },
     "music-together": {
       "description": "Teile eine Wiedergabeliste mit anderen. Wenn der Host ein Lied abspielt, hören alle anderen das gleiche Lied",
       "dialog": {
@@ -942,21 +958,9 @@
           "label": "Den Songtext perfekt synchronisieren",
           "tooltip": "Auf die Millisekunde genau berechnen, wann die nächste Zeile angezeigt werden soll (Kann Einfluss auf die Leistung haben)"
         },
-        "preferred-provider": {
-          "label": "Bevorzugter Anbieter",
-          "none": {
-            "label": "Keiner",
-            "tooltip": "Kein bevorzugter Anbieter"
-          },
-          "tooltip": "Standardanbieter auswählen"
-        },
         "romanization": {
           "label": "Lateinische Umschrift anzeigen",
           "tooltip": "Wenn der Liedtext in einer anderen Schrift ist, zeige nach Möglichkeit eine Version in lateinischer Schrift an."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Songtext anzeigen, auch wenn er ungenau ist",
-          "tooltip": "Wenn das Lied nicht gefunden wird, versucht das Plugin es erneut mit anderen Suchparametern.\nEs kann sein, dass die Ergebnisse des zweiten Versuchs ungenau sind."
         },
         "show-time-codes": {
           "label": "Zeitkodierungen anzeigen",

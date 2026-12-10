@@ -614,6 +614,26 @@
         "fetched-lyrics": "Paroles récupérées pour Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Fournisseur privilégié",
+          "none": {
+            "label": "Aucun",
+            "tooltip": "Aucun fournisseur privilégié"
+          },
+          "tooltip": "Choisissez le fournisseur à utiliser par défaut"
+        },
+        "providers": {
+          "label": "Fournisseurs",
+          "tooltip": "Activer ou désactiver les fournisseurs de paroles"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Afficher les paroles même si inexactes",
+          "tooltip": "Si la musique n'est pas trouvé, le plugin essaye à nouveau avec une différence requête.\nLe résultat du deuxième essais peut ne pas être exacte."
+        }
+      }
+    },
     "music-together": {
       "description": "Partage une playlist avec d'autres personnes. Quand l'hôte joue un son, tout les participants entendront le même son",
       "dialog": {
@@ -891,25 +911,9 @@
           "label": "Rend les paroles parfaitement synchronisées",
           "tooltip": "Calcul à la milliseconde près l'affichage de la ligne suivante (peut avoir un faible impact sur les performances)"
         },
-        "preferred-provider": {
-          "label": "Fournisseur privilégié",
-          "none": {
-            "label": "Aucun",
-            "tooltip": "Aucun fournisseur privilégié"
-          },
-          "tooltip": "Choisissez le fournisseur à utiliser par défaut"
-        },
-        "providers": {
-          "label": "Fournisseurs",
-          "tooltip": "Activer ou désactiver les fournisseurs de paroles"
-        },
         "romanization": {
           "label": "Romaniser les paroles",
           "tooltip": "Si les paroles sont dans une autre langue, essayez de les afficher dans une version latine."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Afficher les paroles même si inexactes",
-          "tooltip": "Si la musique n'est pas trouvé, le plugin essaye à nouveau avec une différence requête.\nLe résultat du deuxième essais peut ne pas être exacte."
         },
         "show-time-codes": {
           "label": "Afficher les timecodes",

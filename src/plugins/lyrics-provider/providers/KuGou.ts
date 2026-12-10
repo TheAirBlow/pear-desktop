@@ -2,7 +2,7 @@ import { jaroWinkler } from '@skyra/jaro-winkler';
 
 import { LRC } from '../parsers/lrc';
 import { netFetch } from '../renderer';
-import { config } from '../renderer/renderer';
+import { config } from '../renderer/config';
 
 import type { LyricProvider, LyricResult, SearchSongInfo } from '../types';
 

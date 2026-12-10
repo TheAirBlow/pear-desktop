@@ -34,7 +34,7 @@ import {
   type LyricsLanguage,
   lyricsLanguages,
   setPreferredLanguage,
-} from '../../lyrics-language';
+} from '@/plugins/lyrics-provider/lyrics-language';
 import {
   getEnabledProviders,
   providerLabels,
@@ -42,17 +42,12 @@ import {
   ProviderNames,
   ProviderNameSchema,
   type ProviderState,
-} from '../../providers';
+} from '@/plugins/lyrics-provider/providers';
 import { _ytAPI } from '../index';
 import { reactiveOwner } from '../reactive-root';
-import { config } from '../renderer';
-import {
-  currentLyrics,
-  lyricsStore,
-  retrySearch,
-  setLyricsStore,
-  setPickerMenuOpen,
-} from '../store';
+import { config } from '@/plugins/lyrics-provider/renderer/config';
+import { currentLyrics, lyricsStore, retrySearch, setLyricsStore } from '@/plugins/lyrics-provider/renderer/store';
+import { setPickerMenuOpen } from '../picker-state';;
 
 import type { PlayerAPIEvents } from '@/types/player-api-events';
 

@@ -614,6 +614,22 @@
         "fetched-lyrics": "S'ha buscat la lletra a Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Proveïdor preferit",
+          "none": {
+            "label": "Cap",
+            "tooltip": "Cap proveïdor preferit"
+          },
+          "tooltip": "Trieu el proveïdor predeterminat que voleu utilitzar"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Mostra la lletra tot i que sigui inexacta",
+          "tooltip": "Si no es troba la cançó, el plugin torna a intentar obtenir la lletra amb una cerca diferent.\nEl resultat d'aquesta segona cerca podria no ser exacte."
+        }
+      }
+    },
     "music-together": {
       "description": "Comparteix una llista de reproducció amb els demés. Quan l'amfitrió reprodueix una cançó, la resta també sentiran la mateixa",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Fes que les lletres es sincronitzin a la perfecció",
           "tooltip": "Calcula al mil·lisegon l'aparició de la següent línia (pot tenir un petit impacte en el rendiment)"
         },
-        "preferred-provider": {
-          "label": "Proveïdor preferit",
-          "none": {
-            "label": "Cap",
-            "tooltip": "Cap proveïdor preferit"
-          },
-          "tooltip": "Trieu el proveïdor predeterminat que voleu utilitzar"
-        },
         "romanization": {
           "label": "Romanitza les lletres",
           "tooltip": "Si les lletres són en un idioma diferent, intenta mostrar la versió amb alfabet llatí."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Mostra la lletra tot i que sigui inexacta",
-          "tooltip": "Si no es troba la cançó, el plugin torna a intentar obtenir la lletra amb una cerca diferent.\nEl resultat d'aquesta segona cerca podria no ser exacte."
         },
         "show-time-codes": {
           "label": "Mostra els codis de temps",

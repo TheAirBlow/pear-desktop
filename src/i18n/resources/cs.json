@@ -607,6 +607,22 @@
         "fetched-lyrics": "Fetched lyrics pro Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Preferovaný poskytovatel",
+          "none": {
+            "label": "Žádný",
+            "tooltip": "Žádný preferovaný poskytovatel"
+          },
+          "tooltip": "Zvolte výchozího poskytovatele"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Zobrazit i nepřesné texty",
+          "tooltip": "Pokud se píseň nenajde, plugin to zkusí znovu s jiným vyhledávacím výrazem.\nVýsledek druhého pokusu nemusí být přesný."
+        }
+      }
+    },
     "music-together": {
       "description": "Sdílejte playlist s ostatními. Když hostitel přehrává skladbu, uslyší jí i všichni ostatní",
       "dialog": {
@@ -866,21 +882,9 @@
           "label": "Dokonale synchronizovat texty",
           "tooltip": "Vypočítat zobrazení dalšího řádku na milisekundu (může mít menší dopad na výkon)"
         },
-        "preferred-provider": {
-          "label": "Preferovaný poskytovatel",
-          "none": {
-            "label": "Žádný",
-            "tooltip": "Žádný preferovaný poskytovatel"
-          },
-          "tooltip": "Zvolte výchozího poskytovatele"
-        },
         "romanization": {
           "label": "Romanizovat texty",
           "tooltip": "Pokud je text v jiném jazyce, zkusit zobrazit verzi v latince."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Zobrazit i nepřesné texty",
-          "tooltip": "Pokud se píseň nenajde, plugin to zkusí znovu s jiným vyhledávacím výrazem.\nVýsledek druhého pokusu nemusí být přesný."
         },
         "show-time-codes": {
           "label": "Zobrazit časové kódy",

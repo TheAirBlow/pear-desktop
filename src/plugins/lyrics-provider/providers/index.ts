@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import type { LyricResult, SyncedLyricsPluginConfig } from '../types';
+import type { LyricResult, LyricsProviderPluginConfig } from '../types';
 
 export enum ProviderNames {
   YTMusic = 'YTMusic',
@@ -36,13 +36,13 @@ export const defaultEnabledProviders: Record<ProviderName, boolean> = {
 
 export const isProviderEnabled = (
   provider: ProviderName,
-  cfg?: Pick<SyncedLyricsPluginConfig, 'enabledProviders'> | null,
+  cfg?: Pick<LyricsProviderPluginConfig, 'enabledProviders'> | null,
 ): boolean => {
   return cfg?.enabledProviders?.[provider] ?? defaultEnabledProviders[provider];
 };
 
 export const getEnabledProviders = (
-  cfg?: Pick<SyncedLyricsPluginConfig, 'enabledProviders'> | null,
+  cfg?: Pick<LyricsProviderPluginConfig, 'enabledProviders'> | null,
 ): ProviderName[] => {
   return providerNames.filter((provider) => isProviderEnabled(provider, cfg));
 };

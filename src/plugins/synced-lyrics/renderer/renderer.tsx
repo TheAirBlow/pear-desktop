@@ -19,10 +19,12 @@ import {
 } from './components';
 import { LyricsPicker } from './components/LyricsPicker';
 import { reactiveOwner } from './reactive-root';
-import { currentLyrics, pickerMenuOpen } from './store';
+import { currentLyrics } from '@/plugins/lyrics-provider/renderer/store';
+import { pickerMenuOpen } from './picker-state';;
 import { selectors } from './utils';
 
-import type { LineLyrics, SyncedLyricsPluginConfig } from '../types';
+import type { LineLyrics } from '@/plugins/lyrics-provider/types';
+import type { SyncedLyricsPluginConfig } from '../types';
 
 export const [isVisible, setIsVisible] = createSignal<boolean>(false);
 export const [config, setConfig] =

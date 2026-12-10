@@ -614,6 +614,22 @@
         "fetched-lyrics": "Teksten opgehaald voor Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Voorkeur van Provider",
+          "none": {
+            "label": "Geen",
+            "tooltip": "Geen provider beschikbaar"
+          },
+          "tooltip": "Kies de standaardprovider om te gebruiken"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Toon songteksten, zelfs als ze onnauwkeurig zijn",
+          "tooltip": "Als het nummer niet wordt gevonden, probeert de plug-in het opnieuw met een andere zoekopdracht.\nHet resultaat van de tweede poging is mogelijk niet exact."
+        }
+      }
+    },
     "music-together": {
       "description": "Deel een afspeellijst met anderen. Wanneer de host een nummer afspeelt, hoort iedereen hetzelfde nummer",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Zorg ervoor dat de songteksten perfect gesynchroniseerd zijn",
           "tooltip": "Bereken tot op de milliseconde de weergave van de volgende regel (kan een kleine impact hebben op de prestaties)"
         },
-        "preferred-provider": {
-          "label": "Voorkeur van Provider",
-          "none": {
-            "label": "Geen",
-            "tooltip": "Geen provider beschikbaar"
-          },
-          "tooltip": "Kies de standaardprovider om te gebruiken"
-        },
         "romanization": {
           "label": "Romaniseer songtekst",
           "tooltip": "Als de songtekst in een andere taal is, probeer dan een Latijnse versie weer te geven."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Toon songteksten, zelfs als ze onnauwkeurig zijn",
-          "tooltip": "Als het nummer niet wordt gevonden, probeert de plug-in het opnieuw met een andere zoekopdracht.\nHet resultaat van de tweede poging is mogelijk niet exact."
         },
         "show-time-codes": {
           "label": "Toon tijdcodes",

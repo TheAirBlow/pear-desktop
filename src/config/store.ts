@@ -327,3 +327,19 @@ export const store = new Store({
   clearInvalidConfig: false,
   migrations,
 });
+
+// Provider settings used to belong to the synced lyrics plugin
+const lyricsProviderKeys = [
+  'preferredProvider',
+  'enabledProviders',
+  'showLyricsEvenIfInexact',
+  'useYTMLyricsWithoutProxy',
+];
+for (const key of lyricsProviderKeys) {
+  const from = `plugins.synced-lyrics.${key}` as const;
+  const value = (store as IStore).get(from);
+  if (value === undefined) continue;
+
+  (store as IStore).set(`plugins.lyrics-provider.${key}`, value);
+  (store as IStore).delete(from);
+}

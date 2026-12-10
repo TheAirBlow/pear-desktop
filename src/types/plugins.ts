@@ -54,6 +54,8 @@ export interface PluginDef<
   authors?: Author[];
   description?: () => string;
   addedVersion?: string;
+  /** Plugins that are enabled together with this one */
+  dependencies?: string[];
   config?: Config;
   platform?: Platform;
 

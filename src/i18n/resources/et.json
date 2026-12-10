@@ -563,6 +563,21 @@
         "fetched-lyrics": "Leidsime Geeniuse jaoks ühed laulusõnad"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Eelistatud teenusepakkuja",
+          "none": {
+            "label": "Pole",
+            "tooltip": "Eelistatud teenusepakkujat pole"
+          },
+          "tooltip": "Vali vaikimisi teenusepakkuja, keda kasutada"
+        },
+        "show-lyrics-even-if-inexact": {
+          "tooltip": "Kui lugu ei leidu, siis lisamoodul üritab uut otsingut teistsuguse päringuga.\nTeise katse puhul tulemused ei pruugi olla väga täpsed."
+        }
+      }
+    },
     "music-together": {
       "dialog": {
         "enter-host": "Sisesta hosti ID"
@@ -775,17 +790,6 @@
               "tooltip": "Skaleeri praegust rida"
             }
           }
-        },
-        "preferred-provider": {
-          "label": "Eelistatud teenusepakkuja",
-          "none": {
-            "label": "Pole",
-            "tooltip": "Eelistatud teenusepakkujat pole"
-          },
-          "tooltip": "Vali vaikimisi teenusepakkuja, keda kasutada"
-        },
-        "show-lyrics-even-if-inexact": {
-          "tooltip": "Kui lugu ei leidu, siis lisamoodul üritab uut otsingut teistsuguse päringuga.\nTeise katse puhul tulemused ei pruugi olla väga täpsed."
         },
         "show-time-codes": {
           "label": "Näita ajakoode"

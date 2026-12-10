@@ -67,3 +67,16 @@ export function enable(plugin: string) {
 export function disable(plugin: string) {
   setMenuOptions(plugin, { enabled: false }, []);
 }
+
+/** Enables the plugins that enabled plugins depend on */
+export async function enableDependencies() {
+  for (const [id, { dependencies }] of Object.entries(await allPlugins())) {
+    if (!dependencies || !(await isEnabled(id))) continue;
+
+    for (const dependency of dependencies) {
+      if (!(await isEnabled(dependency))) {
+        setOptions(dependency, { enabled: true }, []);
+      }
+    }
+  }
+}

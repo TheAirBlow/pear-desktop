@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { getSongInfo } from '@/providers/song-info-front';
 
-import { lyricsStore, retrySearch } from '../store';
+import { lyricsStore, retrySearch } from '@/plugins/lyrics-provider/renderer/store';;
 
 interface ErrorDisplayProps {
   error: Error;

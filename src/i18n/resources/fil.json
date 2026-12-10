@@ -602,6 +602,22 @@
         "fetched-lyrics": "Kinuha ang lyrics para sa Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Napiling Provider",
+          "none": {
+            "label": "Wala",
+            "tooltip": "Walang napiling provider"
+          },
+          "tooltip": "Pumili ng default na provider para gagamitin"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Ipakita ang lyrics kahit di-eksakto",
+          "tooltip": "Kung hindi matagpuan ang kanta, susubukan muli ng plugin gamit ang ibang query sa paghahanap.\nAng resulta mula sa pangalawang pagsubok ay maaaring hindi eksakto."
+        }
+      }
+    },
     "music-together": {
       "description": "Magbahagi ng playlist sa iba. Kapag nagpatugtog ang host ng isang kanta, maririnig ng lahat ang parehong kanta",
       "dialog": {
@@ -871,21 +887,9 @@
           "label": "Gawing perpektong naka-sync ang lyrics",
           "tooltip": "Kalkulahin sa millisecond ang pagpapakita ng susunod na linya (maaaring magkaroon ng maliit na epekto sa performance)"
         },
-        "preferred-provider": {
-          "label": "Napiling Provider",
-          "none": {
-            "label": "Wala",
-            "tooltip": "Walang napiling provider"
-          },
-          "tooltip": "Pumili ng default na provider para gagamitin"
-        },
         "romanization": {
           "label": "I-romanize ang lyrics",
           "tooltip": "Kung ang lyrics ay nasa ibang wika, subukang magpakita ng latin na bersyon."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Ipakita ang lyrics kahit di-eksakto",
-          "tooltip": "Kung hindi matagpuan ang kanta, susubukan muli ng plugin gamit ang ibang query sa paghahanap.\nAng resulta mula sa pangalawang pagsubok ay maaaring hindi eksakto."
         },
         "show-time-codes": {
           "label": "Ipakita ang mga time code",

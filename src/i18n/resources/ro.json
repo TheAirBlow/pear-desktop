@@ -599,6 +599,22 @@
         "fetched-lyrics": "Versuri preluate de pe Genius"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Furnizor preferat",
+          "none": {
+            "label": "Niciunul",
+            "tooltip": "Niciun furnizor preferat"
+          },
+          "tooltip": "Alegeți furnizorul preferat"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Afișează versurile chiar dacă sunt inexacte",
+          "tooltip": "Dacă melodia nu este găsită, plugin-ul încearcă din nou cu o căutare diferită.\nRezultatul acestei încercări poate să nu fie exact."
+        }
+      }
+    },
     "music-together": {
       "description": "Împărtășește lista de redare cu alții. Când gazda va pune o piesă, toți ceilalți vor auzi aceeași melodie",
       "dialog": {
@@ -865,21 +881,9 @@
           "label": "Sincronizează versurile perfect",
           "tooltip": "Calculează afisarea următoarei linii până la milisecundă (poate afecta performanța)"
         },
-        "preferred-provider": {
-          "label": "Furnizor preferat",
-          "none": {
-            "label": "Niciunul",
-            "tooltip": "Niciun furnizor preferat"
-          },
-          "tooltip": "Alegeți furnizorul preferat"
-        },
         "romanization": {
           "label": "Transcrie versurile în alfabet latin",
           "tooltip": "Dacă versurile sunt într-o altă limbă, încearcă să afișezi o versiune în alfabet latin."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Afișează versurile chiar dacă sunt inexacte",
-          "tooltip": "Dacă melodia nu este găsită, plugin-ul încearcă din nou cu o căutare diferită.\nRezultatul acestei încercări poate să nu fie exact."
         },
         "show-time-codes": {
           "label": "Afișează codurile de timp",

@@ -614,6 +614,22 @@
         "fetched-lyrics": "已从 Genius 获取歌词"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "首选歌词源",
+          "none": {
+            "label": "无",
+            "tooltip": "没有首选的歌词源"
+          },
+          "tooltip": "选择默认要用的源"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "即使时值不精确依然显示歌词",
+          "tooltip": "若首次搜索未找到该歌曲的歌词，插件将尝试用不同的查询方式重新获取。\n重试查询的结果可能不精确。"
+        }
+      }
+    },
     "music-together": {
       "description": "与他人共享播放列表。当发起人播放歌曲时，其他人也会听到相同歌曲",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "让滚动歌词完全同步",
           "tooltip": "以毫秒精度估算下句歌词的显示时间（可能对性能有小幅影响）"
         },
-        "preferred-provider": {
-          "label": "首选歌词源",
-          "none": {
-            "label": "无",
-            "tooltip": "没有首选的歌词源"
-          },
-          "tooltip": "选择默认要用的源"
-        },
         "romanization": {
           "label": "将歌词罗马化",
           "tooltip": "如果歌词以不同语言显示，试着展示拉丁字母版本。"
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "即使时值不精确依然显示歌词",
-          "tooltip": "若首次搜索未找到该歌曲的歌词，插件将尝试用不同的查询方式重新获取。\n重试查询的结果可能不精确。"
         },
         "show-time-codes": {
           "label": "显示时值",

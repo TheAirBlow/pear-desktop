@@ -502,6 +502,14 @@
         "fetched-lyrics": "Sótt söngtexti fyrir Snilld"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "show-lyrics-even-if-inexact": {
+          "label": "Sýna texta, jafnvel þótt hann sé ónákvæmur",
+          "tooltip": "Ef lagið finnst ekki reynir tengiforritið aftur með annarri leitarfyrirspurn.\nNiðurstaðan úr annarri tilraun er kannski ekki nákvæm."
+        }
+      }
+    },
     "music-together": {
       "description": "Deila spilunarlista með öðrum. Þegar gestgjafinn spilar lag munu allir aðrir heyra sama lagið",
       "dialog": {
@@ -737,10 +745,6 @@
         "precise-timing": {
           "label": "Gera textana fullkomlega samstillta",
           "tooltip": "Reikna upp á millisekúndu birtingu næstu línu (getur haft lítil áhrif á frammistöðu)"
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Sýna texta, jafnvel þótt hann sé ónákvæmur",
-          "tooltip": "Ef lagið finnst ekki reynir tengiforritið aftur með annarri leitarfyrirspurn.\nNiðurstaðan úr annarri tilraun er kannski ekki nákvæm."
         },
         "show-time-codes": {
           "label": "Sýna tímikóðar",

@@ -680,6 +680,32 @@
         "fetched-lyrics": "Fetched lyrics for Genius"
       }
     },
+    "lyrics-provider": {
+      "description": "Fetches lyrics for the playing song. Enabled automatically by plugins that show lyrics.",
+      "menu": {
+        "preferred-provider": {
+          "label": "Preferred Provider",
+          "tooltip": "Choose the default provider to use",
+          "none": {
+            "label": "None",
+            "tooltip": "No preferred provider"
+          }
+        },
+        "providers": {
+          "label": "Providers",
+          "tooltip": "Enable or disable lyrics providers"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Show lyrics even if inexact",
+          "tooltip": "If the song is not found, the plugin tries again with a different search query.\nThe result from the second attempt may not be exact."
+        },
+        "use-ytm-lyrics-without-proxy": {
+          "label": "Use YTM lyrics with no proxy",
+          "tooltip": "Skip the YTM browse proxy and call YouTube Music directly using the app's authenticated session. Useful if you trust your network/region to allow direct browse calls."
+        }
+      },
+      "name": "Lyrics Providers"
+    },
     "music-together": {
       "description": "Share a playlist with others. When the host plays a song, everyone else will hear the same song",
       "dialog": {
@@ -1005,14 +1031,6 @@
         "not-found": "⚠️ No lyrics found for this song."
       },
       "menu": {
-        "preferred-provider": {
-          "label": "Preferred Provider",
-          "tooltip": "Choose the default provider to use",
-          "none": {
-            "label": "None",
-            "tooltip": "No preferred provider"
-          }
-        },
         "default-text-string": {
           "label": "Default character between lyrics",
           "tooltip": "Choose the default character to use for the gap between lyrics"
@@ -1047,17 +1065,9 @@
           "label": "Romanize lyrics",
           "tooltip": "If the lyrics are in a different language, try to display a latin version."
         },
-        "show-lyrics-even-if-inexact": {
-          "label": "Show lyrics even if inexact",
-          "tooltip": "If the song is not found, the plugin tries again with a different search query.\nThe result from the second attempt may not be exact."
-        },
         "show-time-codes": {
           "label": "Show time codes",
           "tooltip": "Show the time codes next to the lyrics"
-        },
-        "use-ytm-lyrics-without-proxy": {
-          "label": "Use YTM lyrics with no proxy",
-          "tooltip": "Skip the YTM browse proxy and call YouTube Music directly using the app's authenticated session. Useful if you trust your network/region to allow direct browse calls."
         },
         "convert-chinese-character": {
           "label": "Convert Chinese character",
@@ -1084,10 +1094,6 @@
         "big-lyrics": {
           "label": "Big lyrics layout",
           "tooltip": "Make the lyrics panel wider and the lyrics much bigger"
-        },
-        "providers": {
-          "label": "Providers",
-          "tooltip": "Enable or disable lyrics providers"
         },
         "auto-skip-languages": {
           "label": "Auto-skip languages",

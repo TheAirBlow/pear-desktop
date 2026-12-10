@@ -1,13 +1,6 @@
 import { t } from '@/i18n';
 
-import {
-  defaultEnabledProviders,
-  getEnabledProviders,
-  isProviderEnabled,
-  providerLabels,
-  providerNames,
-} from './providers';
-import { lyricsLanguages } from './lyrics-language';
+import { lyricsLanguages } from '../lyrics-provider/lyrics-language';
 
 import type { SyncedLyricsPluginConfig } from './types';
 import type { MenuContext } from '@/types/contexts';
@@ -17,67 +10,8 @@ export const menu = async (
   ctx: MenuContext<SyncedLyricsPluginConfig>,
 ): Promise<MenuItemConstructorOptions[]> => {
   const config = await ctx.getConfig();
-  const enabledProviders = getEnabledProviders(config);
 
   return [
-    {
-      label: t('plugins.synced-lyrics.menu.preferred-provider.label'),
-      toolTip: t('plugins.synced-lyrics.menu.preferred-provider.tooltip'),
-      type: 'submenu',
-      submenu: [
-        {
-          label: t('plugins.synced-lyrics.menu.preferred-provider.none.label'),
-          toolTip: t(
-            'plugins.synced-lyrics.menu.preferred-provider.none.tooltip',
-          ),
-          type: 'radio',
-          checked: config.preferredProvider === undefined,
-          click() {
-            ctx.setConfig({ preferredProvider: undefined });
-          },
-        },
-        ...enabledProviders.map(
-          (provider) =>
-            ({
-              label: providerLabels[provider],
-              type: 'radio',
-              checked: config.preferredProvider === provider,
-              click() {
-                ctx.setConfig({ preferredProvider: provider });
-              },
-            }) as const,
-        ),
-      ],
-    },
-    {
-      label: t('plugins.synced-lyrics.menu.providers.label'),
-      toolTip: t('plugins.synced-lyrics.menu.providers.tooltip'),
-      type: 'submenu',
-      submenu: providerNames.map((provider) => ({
-        label: providerLabels[provider],
-        type: 'checkbox',
-        checked: isProviderEnabled(provider, config),
-        async click(item) {
-          const currentConfig = await ctx.getConfig();
-          const nextEnabledProviders = {
-            ...defaultEnabledProviders,
-            ...currentConfig.enabledProviders,
-            [provider]: item.checked,
-          };
-
-          const update: Partial<SyncedLyricsPluginConfig> = {
-            enabledProviders: nextEnabledProviders,
-          };
-
-          if (!item.checked && currentConfig.preferredProvider === provider) {
-            update.preferredProvider = undefined;
-          }
-
-          await ctx.setConfig(update);
-          await ctx.refresh();
-        },
-      })),
-    },
     {
       label: t('plugins.synced-lyrics.menu.precise-timing.label'),
       toolTip: t('plugins.synced-lyrics.menu.precise-timing.tooltip'),
@@ -279,19 +213,6 @@ export const menu = async (
       },
     },
     {
-      label: t('plugins.synced-lyrics.menu.show-lyrics-even-if-inexact.label'),
-      toolTip: t(
-        'plugins.synced-lyrics.menu.show-lyrics-even-if-inexact.tooltip',
-      ),
-      type: 'checkbox',
-      checked: config.showLyricsEvenIfInexact,
-      click(item) {
-        ctx.setConfig({
-          showLyricsEvenIfInexact: item.checked,
-        });
-      },
-    },
-    {
       label: t('plugins.synced-lyrics.menu.auto-skip-languages.label'),
       toolTip: t('plugins.synced-lyrics.menu.auto-skip-languages.tooltip'),
       type: 'submenu',
@@ -321,21 +242,6 @@ export const menu = async (
       checked: config.autoDislikeSkippedLanguages ?? false,
       click(item) {
         ctx.setConfig({ autoDislikeSkippedLanguages: item.checked });
-      },
-    },
-    {
-      label: t(
-        'plugins.synced-lyrics.menu.use-ytm-lyrics-without-proxy.label',
-      ),
-      toolTip: t(
-        'plugins.synced-lyrics.menu.use-ytm-lyrics-without-proxy.tooltip',
-      ),
-      type: 'checkbox',
-      checked: config.useYTMLyricsWithoutProxy,
-      click(item) {
-        ctx.setConfig({
-          useYTMLyricsWithoutProxy: item.checked,
-        });
       },
     },
   ];

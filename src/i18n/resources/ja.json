@@ -614,6 +614,22 @@
         "fetched-lyrics": "Geniusから歌詞取得完了"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "優先プロバイダー",
+          "none": {
+            "label": "なし",
+            "tooltip": "指定医療機関なし"
+          },
+          "tooltip": "使用するデフォルトプロバイダを選択してください"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "歌詞が不正確でも表示する",
+          "tooltip": "曲が見つからなかった場合、プラグインは別の検索クエリで再試行します。\nただし、再試行の結果は正確でない可能性があります。"
+        }
+      }
+    },
     "music-together": {
       "description": "プレイリストを他の人と共有します。 ホストが曲を再生すると、他の全員にも同じ曲が聞こえます",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "歌詞を完璧に同期させる",
           "tooltip": "次の行の表示をミリ秒単位で計算する（パフォーマンスに若干の影響を与える可能性があります）"
         },
-        "preferred-provider": {
-          "label": "優先プロバイダー",
-          "none": {
-            "label": "なし",
-            "tooltip": "指定医療機関なし"
-          },
-          "tooltip": "使用するデフォルトプロバイダを選択してください"
-        },
         "romanization": {
           "label": "ローマ字歌詞",
           "tooltip": "歌詞が異なる言語で書かれている場合は、ラテン語バージョンを表示するようにしてください。"
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "歌詞が不正確でも表示する",
-          "tooltip": "曲が見つからなかった場合、プラグインは別の検索クエリで再試行します。\nただし、再試行の結果は正確でない可能性があります。"
         },
         "show-time-codes": {
           "label": "タイムコードを表示",

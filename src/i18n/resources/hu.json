@@ -614,6 +614,22 @@
         "fetched-lyrics": "Dalszövegek lekérése a Genius-ról"
       }
     },
+    "lyrics-provider": {
+      "menu": {
+        "preferred-provider": {
+          "label": "Előnyben részesített szolgáltató",
+          "none": {
+            "label": "Nincs",
+            "tooltip": "Nincs előnyben részesített szolgáltató"
+          },
+          "tooltip": "Alapértelmezett szolgáltató kiválasztása"
+        },
+        "show-lyrics-even-if-inexact": {
+          "label": "Pontatlan időzítésű dalszövegek megjelenítése",
+          "tooltip": "Ha a dalt nem találja, a bővítmény újra próbálkozik egy másik keresési lekérdezéssel.\nAz eredmény a második próbálkozás után nem biztos, hogy pontos lesz."
+        }
+      }
+    },
     "music-together": {
       "description": "Lehetővé teszi a lejátszási listák megosztását másokkal. Amikor a házigazda lejátszik egy dalt, mindenki más is ugyanazt a dalt fogja hallani",
       "dialog": {
@@ -891,21 +907,9 @@
           "label": "Dalszöveg tökéletes szinkronizálása",
           "tooltip": "Számítsa ki az aktuális sor megjelenítésének idejét ezredmásodperc pontossággal (ez kis mértékben befolyásolhatja a teljesítményt)"
         },
-        "preferred-provider": {
-          "label": "Előnyben részesített szolgáltató",
-          "none": {
-            "label": "Nincs",
-            "tooltip": "Nincs előnyben részesített szolgáltató"
-          },
-          "tooltip": "Alapértelmezett szolgáltató kiválasztása"
-        },
         "romanization": {
           "label": "Latin betűs szöveg",
           "tooltip": "Idegennyelvű szöveg esetén próbálkozás a szöveglatin betűs megjelenítésével."
-        },
-        "show-lyrics-even-if-inexact": {
-          "label": "Pontatlan időzítésű dalszövegek megjelenítése",
-          "tooltip": "Ha a dalt nem találja, a bővítmény újra próbálkozik egy másik keresési lekérdezéssel.\nAz eredmény a második próbálkozás után nem biztos, hogy pontos lesz."
         },
         "show-time-codes": {
           "label": "Időkódok megjelenítése",
