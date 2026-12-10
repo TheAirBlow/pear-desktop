@@ -1158,6 +1158,10 @@
           "title": "Text color"
         }
       }
+    },
+    "fullscreen-auto-hide": {
+      "description": "Automatically hide the player controls and mouse cursor after a few seconds of inactivity while in fullscreen",
+      "name": "Fullscreen Auto-hide"
     }
   }
 }
