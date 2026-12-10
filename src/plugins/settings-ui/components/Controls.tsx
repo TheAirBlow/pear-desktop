@@ -60,7 +60,15 @@ export const Dropdown = (props: {
       value={String(props.value)}
     >
       <For each={props.options}>
-        {(opt) => <option value={String(opt.value)}>{opt.label()}</option>}
+        {(opt) => (
+          // Options can arrive after the select got its value
+          <option
+            selected={String(opt.value) === String(props.value)}
+            value={String(opt.value)}
+          >
+            {opt.label()}
+          </option>
+        )}
       </For>
     </select>
   );

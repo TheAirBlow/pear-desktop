@@ -164,6 +164,8 @@ export const getAppValue = (snapshot: StoreShape, key: string): unknown => {
     if (!snapshot.options.tray) return 'off';
     return snapshot.options.appVisible ? 'show' : 'hide';
   }
+  // The app falls back to English until a language is stored
+  if (key === 'options.language') return snapshot.options.language ?? 'en';
   return getByPath(snapshot, key);
 };
 

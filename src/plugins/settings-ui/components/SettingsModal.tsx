@@ -1,8 +1,10 @@
 import {
+  createEffect,
   createMemo,
   createResource,
   createSignal,
   For,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -210,6 +212,18 @@ export const SettingsModal = (props: {
 
   const isSearching = () => query().trim().length > 0;
 
+  // Each section keeps its own scroll position
+  let bodyRef: HTMLDivElement | undefined;
+  const scrollPositions = new Map<string, number>();
+  const view = () => (isSearching() ? 'search' : active());
+  createEffect(
+    on(view, (next) => {
+      if (!bodyRef) return;
+      bodyRef.scrollTop =
+        next === 'search' ? 0 : (scrollPositions.get(next) ?? 0);
+    }),
+  );
+
   const headerTitle = () => {
     if (isSearching()) return t('settings-ui.search-results');
     if (active() === 'plugins') return t('settings-ui.sections.plugins.label');
@@ -412,7 +426,13 @@ export const SettingsModal = (props: {
             </div>
           </Show>
 
-          <div class="sui-body">
+          <div
+            class="sui-body"
+            onScroll={(e) =>
+              scrollPositions.set(view(), e.currentTarget.scrollTop)
+            }
+            ref={bodyRef}
+          >
             <Show fallback={<div class="sui-empty">…</div>} when={store()}>
               {/* search mode */}
               <Show when={isSearching()}>

@@ -54,10 +54,8 @@
 .sui-modal {
   position: relative;
   z-index: 1;
-  width: 880px;
-  max-width: calc(100vw - 40px);
-  height: 592px;
-  max-height: calc(100vh - 40px);
+  width: min(1200px, calc(100vw - 64px));
+  height: min(900px, calc(100vh - 64px));
   display: flex;
   background: var(--sui-surface-low);
   border-radius: 28px;
@@ -467,13 +465,24 @@
 .sui-select {
   min-width: 220px;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 40px 0 14px;
   border-radius: 8px;
-  background: var(--sui-surface-high);
+  appearance: none;
+  /* A chevron drawn with gradients, as the page's CSP limits images */
+  background:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%) right 21px
+      center / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentcolor 50%) right 16px
+      center / 5px 5px no-repeat,
+    var(--sui-surface-high);
   color: var(--sui-on-surface);
   border: 1px solid var(--sui-outline);
+  outline: none;
   font-family: inherit;
   font-size: 14px;
+}
+.sui-select:focus {
+  border-color: var(--sui-primary);
 }
 
 /* ---- slider ---- */
@@ -489,25 +498,25 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 20px;
 }
 .sui-slider-track::before,
 .sui-slider-track::after {
   position: absolute;
   top: 50%;
-  height: 16px;
+  height: 4px;
   border-radius: 999px;
   content: "";
   transform: translateY(-50%);
 }
 .sui-slider-track::before {
   left: 0;
-  width: max(0px, calc(var(--sui-slider-progress) - 8px));
+  width: var(--sui-slider-progress);
   background: #f7f2fa;
 }
 .sui-slider-track::after {
   right: 0;
-  left: min(100%, calc(var(--sui-slider-progress) + 8px));
+  left: var(--sui-slider-progress);
   background: #5f586f;
 }
 .sui-slider {
@@ -522,23 +531,19 @@
   background: transparent;
 }
 .sui-slider::-webkit-slider-runnable-track {
-  height: 16px;
-  border-radius: 999px;
+  height: 4px;
   background: transparent;
 }
 .sui-slider::-webkit-slider-thumb {
-  width: 4px;
-  height: 44px;
-  margin-top: -14px;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   appearance: none;
   -webkit-appearance: none;
   background: #f7f2fa;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-}
-.sui-slider:hover::-webkit-slider-thumb {
-  width: 6px;
 }
 .sui-slider:focus-visible {
   outline: 2px solid var(--sui-primary);
