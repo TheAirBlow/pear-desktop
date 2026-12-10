@@ -2,6 +2,11 @@
  * Overriding default style
  */
 
+/* mdui's theme must not repaint the page behind YouTube's own background */
+html:root {
+  background-color: transparent;
+}
+
 /* Allow window dragging */
 ytmusic-nav-bar {
   position: relative;
