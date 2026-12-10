@@ -471,6 +471,13 @@ async function onApiLoaded() {
   // A playback-sized buffer absorbs renderer jank without clicks.
   const audioContext = new AudioContext({ latencyHint: 'playback' });
   const audioSource = audioContext.createMediaElementSource(video);
+  // Early routing hooks must run before the default output and audio plugins
+  // connect. The source/context identities remain the application's own.
+  document.dispatchEvent(
+    new CustomEvent('peard:audio-source-created', {
+      detail: { audioContext, audioSource, mediaElement: video },
+    }),
+  );
   audioSource.connect(audioContext.destination);
 
   for (const [id, plugin] of Object.entries(getAllLoadedRendererPlugins())) {
