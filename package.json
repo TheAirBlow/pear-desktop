@@ -117,7 +117,8 @@
     "youtubei.js": "18.3.0",
     "zod": "4.6.7",
     "simple-youtube-age-restriction-bypass": "github:zerodytrash/Simple-YouTube-Age-Restriction-Bypass",
-    "music-metadata": "13.1.0"
+    "music-metadata": "13.1.0",
+    "@slack/web-api": "^7.13.0"
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "2.0.0",
