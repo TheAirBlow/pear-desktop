@@ -18,6 +18,7 @@ This branch is the upstream [Pear Desktop](https://github.com/pear-devs/pear-des
 
 ## Merged pull requests
 
+- [#4883](https://github.com/pear-devs/pear-desktop/pull/4883) feat(performance-improvement): fix lag with large playlists
 - [#4882](https://github.com/pear-devs/pear-desktop/pull/4882) fix: should not maximize when app is set to be hidden (#1801)
 - [#4881](https://github.com/pear-devs/pear-desktop/pull/4881) fix(synced-lyrics): stop the lyrics picker showing over the lyrics mid-song
 - [#4880](https://github.com/pear-devs/pear-desktop/pull/4880) feat(synced-lyrics): better LRCLib result selection and per-song lyri…

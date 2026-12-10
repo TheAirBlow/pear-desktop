@@ -53,20 +53,6 @@ export const injectCpuTamerByAnimationFrame = ((__CONTEXT__) => {
     };
   })();
 
-  const isGPUAccelerationAvailable = (() => {
-    // https://gist.github.com/cvan/042b2448fcecefafbb6a91469484cdf8
-    try {
-      const canvas = document.createElement('canvas');
-      return !!(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
-    } catch (e) {
-      return false;
-    }
-  })();
-
-  if (!isGPUAccelerationAvailable) {
-    throw new Error('Your browser does not support GPU Acceleration. CPU Tamer by AnimationFrame is skipped.');
-  }
-
   const timeupdateDT = (() => {
 
     window.__j6YiAc__ = 1;
@@ -147,18 +133,9 @@ export const injectCpuTamerByAnimationFrame = ((__CONTEXT__) => {
     /** @type {Function|null} */
     let afInterupter = null;
 
-    // pear-desktop: the upstream script drives this clock with an infinite 1ms CSS
-    // animation (`animationiteration` on a hidden <a-f> element). That animation keeps
-    // the renderer producing a full main-thread frame (style, paint, layerize) on
-    // every vsync even when no timer is waiting, which made scrolling janky.
-    // requestAnimationFrame gives the same once-per-frame tick, but only requests a
-    // frame while a deferred timer is actually waiting for it.
-    const getRAFHelper = () => {
-      return (resolve) => requestAnimationFrame(afInterupter = resolve);
-    };
-
-    /** @type {(resolve: () => void)}  */
-    const rafPN = getRAFHelper(); // rAF will not execute if document is hidden
+    // A plain rAF only renders a frame on demand; an infinite CSS animation
+    // would force one every vsync. The 125ms interval below covers hidden windows.
+    const rafPN = (resolve) => requestAnimationFrame(afInterupter = resolve);
 
     (() => {
       let afPromiseP, afPromiseQ; // non-null
