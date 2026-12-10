@@ -9,8 +9,6 @@ import type { QueueCommand } from '../session-protocol';
 import type { QueueItem } from '@/types/datahost-get-state';
 import type { QueueElement, Store } from '@/types/queue';
 
-const SESSION_ATTR = 'music-together-session';
-
 // Set while a session owns the queue, so other plugins leave it alone
 const SESSION_ATTR = 'music-together-session';
 

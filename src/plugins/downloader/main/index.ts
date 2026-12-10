@@ -3,9 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Mutex } from 'async-mutex';
-import { BotGuardClient, getChallenge } from 'bgutils-js/botguard';
-import { buildURL, getHeaders } from 'bgutils-js/utils';
-import { WebPoMinter } from 'bgutils-js/webpo';
+import { getChallenge } from 'bgutils-js/botguard';
 import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
 import is from 'electron-is';
 import filenamify from 'filenamify';
@@ -23,6 +21,7 @@ import {
 
 import { t } from '@/i18n';
 import { getNetFetchAsFetch } from '@/plugins/utils/main';
+import { generatePoToken } from '@/plugins/utils/main/innertube';
 import { setupYoutubeiEvaluator } from '@/plugins/utils/main/youtubei';
 import {
   registerCallback,
@@ -50,8 +49,6 @@ import type { GetPlayerResponse } from '@/types/get-player-response';
 import type {
   FetchFunction,
   IBotguardClientSideBgChallenge,
-  IntegrityTokenData,
-  WebPoSignalOutput,
 } from 'bgutils-js/shared-types';
 
 type CustomSongInfo = SongInfo & { trackId?: string };
@@ -71,50 +68,6 @@ let yt: Innertube;
 let win: BrowserWindow;
 let playingUrl: string;
 
-const generatePoToken = async (
-  fetchFunction: FetchFunction,
-  requestKey: string,
-  identifier: string,
-  { program, globalName }: IBotguardClientSideBgChallenge,
-) => {
-  const botguard = await BotGuardClient.create({
-    program,
-    globalName,
-    globalObject: globalThis,
-  });
-
-  const webPoSignalOutput: WebPoSignalOutput = [];
-  const botguardResponse = await botguard.snapshot({ webPoSignalOutput });
-
-  const integrityTokenResponse = await fetchFunction(buildURL('GenerateIT'), {
-    method: 'POST',
-    headers: getHeaders(),
-    body: JSON.stringify([requestKey, botguardResponse]),
-  });
-  const [
-    integrityToken,
-    estimatedTtlSecs,
-    mintRefreshThreshold,
-    websafeFallbackToken,
-  ] = (await integrityTokenResponse.json()) as [
-    IntegrityTokenData['integrityToken'],
-    IntegrityTokenData['estimatedTtlSecs'],
-    IntegrityTokenData['mintRefreshThreshold'],
-    IntegrityTokenData['websafeFallbackToken'],
-  ];
-
-  const webPoMinter = await WebPoMinter.create(
-    {
-      integrityToken,
-      estimatedTtlSecs,
-      mintRefreshThreshold,
-      websafeFallbackToken,
-    },
-    webPoSignalOutput,
-  );
-
-  return webPoMinter.mintAsWebsafeString(identifier);
-};
 
 const isPremium = async () => {
   // If signed out, it is understood as non-premium

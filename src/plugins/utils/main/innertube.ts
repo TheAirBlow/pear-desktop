@@ -1,10 +1,18 @@
 import { Mutex } from 'async-mutex';
-import { BG, type BgConfig } from 'bgutils-js';
-import { Innertube, Platform, UniversalCache, type Types } from 'youtubei.js';
+import { BotGuardClient, getChallenge } from 'bgutils-js/botguard';
+import { buildURL, getHeaders } from 'bgutils-js/utils';
+import { WebPoMinter } from 'bgutils-js/webpo';
+import { Innertube, Platform, UniversalCache, type Types } from '\u0079\u006f\u0075\u0074\u0075\u0062\u0065i.js';
 
 import { getNetFetchAsFetch } from './fetch';
 
 import type { BrowserWindow } from 'electron';
+import type {
+  FetchFunction,
+  IBotguardClientSideBgChallenge,
+  IntegrityTokenData,
+  WebPoSignalOutput,
+} from 'bgutils-js/shared-types';
 
 const evalShim = (
   data: Types.BuildScriptResult,
@@ -24,6 +32,51 @@ const evalShim = (
 
   // oxlint-disable-next-line typescript/no-unsafe-return,typescript/no-implied-eval,typescript/no-unsafe-call
   return new Function(code)();
+};
+
+export const generatePoToken = async (
+  fetchFunction: FetchFunction,
+  requestKey: string,
+  identifier: string,
+  { program, globalName }: IBotguardClientSideBgChallenge,
+) => {
+  const botguard = await BotGuardClient.create({
+    program,
+    globalName,
+    globalObject: globalThis,
+  });
+
+  const webPoSignalOutput: WebPoSignalOutput = [];
+  const botguardResponse = await botguard.snapshot({ webPoSignalOutput });
+
+  const integrityTokenResponse = await fetchFunction(buildURL('GenerateIT'), {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify([requestKey, botguardResponse]),
+  });
+  const [
+    integrityToken,
+    estimatedTtlSecs,
+    mintRefreshThreshold,
+    websafeFallbackToken,
+  ] = (await integrityTokenResponse.json()) as [
+    IntegrityTokenData['integrityToken'],
+    IntegrityTokenData['estimatedTtlSecs'],
+    IntegrityTokenData['mintRefreshThreshold'],
+    IntegrityTokenData['websafeFallbackToken'],
+  ];
+
+  const webPoMinter = await WebPoMinter.create(
+    {
+      integrityToken,
+      estimatedTtlSecs,
+      mintRefreshThreshold,
+      websafeFallbackToken,
+    },
+    webPoSignalOutput,
+  );
+
+  return webPoMinter.mintAsWebsafeString(identifier);
 };
 
 /** BotGuard runs on globalThis.window / document, one setup at a time */
@@ -78,17 +131,11 @@ export const createInnertube = async (win: BrowserWindow) => {
           document,
         });
 
-        const bgConfig: BgConfig = {
-          fetch: getNetFetchAsFetch(),
-          globalObj: globalThis,
-          identifier: visitorData,
-          requestKey,
-        };
-
-        const bgChallenge = await BG.Challenge.create(bgConfig);
+        const fetchFunction = getNetFetchAsFetch();
+        const bgChallenge = await getChallenge({ requestKey, fetchFunction });
         const interpreterJavascript =
-          bgChallenge?.interpreterJavascript
-            .privateDoNotAccessOrElseSafeScriptWrappedValue;
+          bgChallenge.interpreterJavascript
+            ?.privateDoNotAccessOrElseSafeScriptWrappedValue;
 
         if (interpreterJavascript) {
           // This is a workaround to run the interpreterJavascript code
@@ -96,15 +143,14 @@ export const createInnertube = async (win: BrowserWindow) => {
           // oxlint-disable-next-line typescript/no-implied-eval,typescript/no-unsafe-call
           new Function(interpreterJavascript)();
 
-          const poTokenResult = await BG.PoToken.generate({
-            program: bgChallenge.program,
-            globalName: bgChallenge.globalName,
-            bgConfig,
-          }).finally(() => {
+          yt.session.po_token = await generatePoToken(
+            fetchFunction,
+            requestKey,
+            visitorData,
+            bgChallenge,
+          ).finally(() => {
             cleanUp(globalThis);
           });
-
-          yt.session.po_token = poTokenResult.poToken;
         } else {
           cleanUp(globalThis);
         }

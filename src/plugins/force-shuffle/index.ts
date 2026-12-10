@@ -2,6 +2,7 @@ import { t } from '@/i18n';
 import { createPlugin } from '@/utils';
 import { waitForElement } from '@/utils/wait-for-element';
 
+import type { RendererContext } from '@/types/contexts';
 import type { VideoDataChanged } from '@/types/video-data-changed';
 
 export type ForceShufflePluginConfig = {
@@ -31,9 +32,7 @@ export default createPlugin<
     handleTrackChange(videoId: string): void;
     start({
       getConfig,
-    }: {
-      getConfig: () => Promise<ForceShufflePluginConfig>;
-    }): Promise<void>;
+    }: RendererContext<ForceShufflePluginConfig>): Promise<void>;
     stop(): void;
     onConfigChange(newConfig: ForceShufflePluginConfig): void;
   },
@@ -160,9 +159,7 @@ export default createPlugin<
 
     async start({
       getConfig,
-    }: {
-      getConfig: () => Promise<ForceShufflePluginConfig>;
-    }) {
+    }: RendererContext<ForceShufflePluginConfig>) {
       this.config = await getConfig();
       this.wasShuffled = false;
       this.lastHandledVideoId = null;
