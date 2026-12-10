@@ -16,7 +16,11 @@ const loadedPluginMap: Record<
 const pluginIpcHandlers: Record<string, Set<string>> = {};
 const pluginIpcListeners: Record<
   string,
-  Array<{ event: string; listener: (...args: unknown[]) => void }>
+  Array<{
+    event: string;
+    listener: CallableFunction;
+    wrapper: (_: unknown, ...args: unknown[]) => void;
+  }>
 > = {};
 
 const createContext = (
@@ -47,12 +51,21 @@ const createContext = (
       (pluginIpcHandlers[id] ??= new Set()).add(event);
     },
     on: (event: string, listener: CallableFunction) => {
-      const wrapped = (_: unknown, ...args: unknown[]) => {
+      const wrapper = (_: unknown, ...args: unknown[]) => {
         // oxlint-disable-next-line typescript/no-unsafe-call
         listener(...args);
       };
-      ipcMain.on(event, wrapped);
-      (pluginIpcListeners[id] ??= []).push({ event, listener: wrapped });
+      ipcMain.on(event, wrapper);
+      (pluginIpcListeners[id] ??= []).push({ event, listener, wrapper });
+    },
+    removeListener: (event: string, listener: CallableFunction) => {
+      pluginIpcListeners[id] = (pluginIpcListeners[id] ?? []).filter(
+        (entry) => {
+          if (entry.event !== event || entry.listener !== listener) return true;
+          ipcMain.removeListener(event, entry.wrapper);
+          return false;
+        },
+      );
     },
     removeHandler: (event: string) => {
       ipcMain.removeHandler(event);
@@ -87,8 +100,8 @@ export const forceUnloadMainPlugin = async (
       }
       delete pluginIpcHandlers[id];
 
-      for (const { event, listener } of pluginIpcListeners[id] ?? []) {
-        ipcMain.removeListener(event, listener);
+      for (const { event, wrapper } of pluginIpcListeners[id] ?? []) {
+        ipcMain.removeListener(event, wrapper);
       }
       delete pluginIpcListeners[id];
 
