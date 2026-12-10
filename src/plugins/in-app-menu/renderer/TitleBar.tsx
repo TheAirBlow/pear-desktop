@@ -422,7 +422,10 @@ export const TitleBar = (props: TitleBarProps) => {
               );
 
               const handleClick = () => {
-                if (openTarget() === anchor()) {
+                if (item().type !== 'submenu') {
+                  setOpenTarget(null);
+                  props.ipc.invoke('peard:menu-event', item().commandId);
+                } else if (openTarget() === anchor()) {
                   setOpenTarget(null);
                 } else {
                   setOpenTarget(anchor());

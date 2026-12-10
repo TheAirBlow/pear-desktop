@@ -931,8 +931,8 @@ app.whenReady().then(async () => {
 
   await config.plugins.enableDependencies();
   mainWindow = await createMainWindow();
-  await setApplicationMenu(mainWindow);
-  await refreshMenu(mainWindow);
+  setApplicationMenu(mainWindow);
+  refreshMenu(mainWindow);
   setUpTray(app, mainWindow);
 
   setupProtocolHandler(mainWindow);

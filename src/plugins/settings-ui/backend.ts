@@ -47,7 +47,7 @@ export const backend = createBackend<
         else app.releaseSingleInstanceLock();
         return;
       }
-      config.set(key, value);
+      config.setMenuOption(key, value);
       if (key === 'options.alwaysOnTop') window.setAlwaysOnTop(Boolean(value));
     });
 

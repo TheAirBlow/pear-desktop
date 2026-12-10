@@ -59,6 +59,7 @@ export const renderer = createRenderer({
     listenStorePush();
 
     mountModal();
+    ctx.ipc.on('ytmd-sui:open', () => setOpen(true));
 
     for (const selector of GUIDE_SELECTORS) {
       waitForElement<HTMLElement>(selector).then(injectButton);
