@@ -14,6 +14,19 @@ import {
 } from './renderer';
 import hudStyle from './volume-hud.css?inline';
 
+import type { BackendContext } from '@/types/contexts';
+
+const isValidAccelerator = (accelerator: unknown): accelerator is string => {
+  if (typeof accelerator !== 'string') return false;
+
+  const normalized = accelerator.trim();
+  return (
+    normalized.length > 0 &&
+    normalized !== 'undefined' &&
+    normalized !== 'null'
+  );
+};
+
 export type PreciseVolumePluginConfig = {
   enabled: boolean;
   /**
@@ -173,44 +186,83 @@ export default createPlugin({
     ];
   },
 
-  async backend({ getConfig, ipc }) {
-    const config = await getConfig();
+  backend: {
+    registeredShortcuts: new Set<string>(),
+    configuredShortcuts: null as
+      | PreciseVolumePluginConfig['globalShortcuts']
+      | null,
+    ipc: null as BackendContext<PreciseVolumePluginConfig>['ipc'] | null,
+    registerShortcuts(config: PreciseVolumePluginConfig) {
+      const configuredShortcuts = {
+        volumeUp: config.globalShortcuts?.volumeUp ?? '',
+        volumeDown: config.globalShortcuts?.volumeDown ?? '',
+      };
+      this.configuredShortcuts = configuredShortcuts;
 
-    // Older configs can contain the literal string "undefined" for an unset
-    // shortcut. Registering that (or any invalid accelerator) throws, which
-    // used to abort registration of the remaining shortcuts.
-    const isValidAccelerator = (accelerator: unknown): accelerator is string =>
-      typeof accelerator === 'string' &&
-      accelerator.trim() !== '' &&
-      accelerator !== 'undefined' &&
-      accelerator !== 'null';
+      if (!this.ipc) return;
 
-    const register = (accelerator: string, toIncrease: boolean) => {
-      try {
-        const ok = globalShortcut.register(accelerator, () =>
-          ipc.send('changeVolume', toIncrease),
-        );
-        if (!ok) {
+      const shortcuts = [
+        [configuredShortcuts.volumeUp, true],
+        [configuredShortcuts.volumeDown, false],
+      ] as const;
+
+      for (const [accelerator, toIncrease] of shortcuts) {
+        if (
+          !isValidAccelerator(accelerator) ||
+          this.registeredShortcuts.has(accelerator)
+        ) {
+          continue;
+        }
+
+        try {
+          if (
+            globalShortcut.register(accelerator, () =>
+              this.ipc?.send('changeVolume', toIncrease),
+            )
+          ) {
+            this.registeredShortcuts.add(accelerator);
+          } else {
+            console.warn(
+              `[precise-volume] Could not register global shortcut "${accelerator}" (already in use?)`,
+            );
+          }
+        } catch (error) {
           console.warn(
-            `[precise-volume] Could not register global shortcut "${accelerator}" (already in use?)`,
+            `[precise-volume] Invalid global shortcut "${accelerator}"`,
+            error,
           );
         }
-      } catch (error) {
-        console.warn(
-          `[precise-volume] Invalid global shortcut "${accelerator}"`,
-          error,
-        );
       }
-    };
+    },
+    unregisterShortcuts() {
+      for (const accelerator of this.registeredShortcuts) {
+        globalShortcut.unregister(accelerator);
+      }
+      this.registeredShortcuts.clear();
+    },
+    async start({ getConfig, ipc }) {
+      this.ipc = ipc;
+      this.registerShortcuts(await getConfig());
+    },
+    onConfigChange(newConfig) {
+      const configuredShortcuts = newConfig.globalShortcuts;
+      if (
+        this.configuredShortcuts?.volumeUp ===
+          (configuredShortcuts?.volumeUp ?? '') &&
+        this.configuredShortcuts?.volumeDown ===
+          (configuredShortcuts?.volumeDown ?? '')
+      ) {
+        return;
+      }
 
-    const { volumeUp, volumeDown } = config.globalShortcuts ?? {};
-    if (isValidAccelerator(volumeUp)) {
-      register(volumeUp, true);
-    }
-
-    if (isValidAccelerator(volumeDown)) {
-      register(volumeDown, false);
-    }
+      this.unregisterShortcuts();
+      this.registerShortcuts(newConfig);
+    },
+    stop() {
+      this.unregisterShortcuts();
+      this.configuredShortcuts = null;
+      this.ipc = null;
+    },
   },
 
   preload: {
