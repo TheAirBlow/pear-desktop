@@ -1077,6 +1077,15 @@
         "fade-on-pause": "Fade out on pause",
         "fade-on-skip": "Fade on manual skip (next/previous)"
       }
+    },
+    "playlist-search": {
+      "description": "Search through your playlists in the sidebar and 'Add to playlist' dialog (Cmd/Ctrl+F to search, Cmd/Ctrl+L to save current track)",
+      "name": "Playlist Search",
+      "templates": {
+        "no-results": "No playlists found",
+        "placeholder": "Search playlists",
+        "title": "Search playlists (Cmd/Ctrl+F)"
+      }
     }
   }
 }
