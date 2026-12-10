@@ -2636,10 +2636,7 @@ const teardown = () => {
 
 export default createPlugin({
   name: () => 'Waveform Seekbar',
-  description: () =>
-    'Replaces the player-bar progress slider with a SoundCloud-style waveform, built ' +
-    'progressively from the audio the player buffers — click to seek. Enable “Full waveform” ' +
-    'to instead fetch the whole track once and draw a complete, stable strip up front.',
+  description: () => 'Show a waveform in place of the progress bar',
   // Enabling mid-track cannot capture the current track (its SourceBuffers predate our
   // wrappers, and its audio-can-play event already fired), so the strip would stay a
   // placeholder until the next track. Require a restart so enabling always starts clean.

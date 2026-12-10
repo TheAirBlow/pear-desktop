@@ -226,7 +226,7 @@
       "name": "Ad Speedup"
     },
     "album-actions": {
-      "description": "Adds Undislike, Dislike, Like, and Unlike buttons to apply this to all songs in a playlist or album",
+      "description": "Like or dislike every song in an album or playlist at once",
       "name": "Album Actions"
     },
     "album-color-theme": {
@@ -243,7 +243,7 @@
       "name": "Album Color Theme"
     },
     "ambient-mode": {
-      "description": "Applies a lighting effect by casting gentle colors from the video, into your screen's background",
+      "description": "Glow the video's colors into the background",
       "menu": {
         "blur-amount": {
           "label": "Blur amount",
@@ -354,7 +354,7 @@
       }
     },
     "audio-compressor": {
-      "description": "Apply compression to audio (lowers the volume of the loudest parts of the signal and raises the volume of the softest parts)",
+      "description": "Even out loud and quiet parts",
       "menu": {
         "auto-track-gain": "Auto track gain (boost quiet tracks)",
         "maximum-gain": {
@@ -419,7 +419,7 @@
       }
     },
     "cinemode": {
-      "description": "Always plays songs in video mode, so YouTube Music does not swap modified songs for their original versions",
+      "description": "Always play songs in video mode",
       "name": "Cinemode"
     },
     "clock": {
@@ -719,11 +719,11 @@
         },
         "show-lyrics-even-if-inexact": {
           "label": "Show lyrics even if inexact",
-          "tooltip": "If the song is not found, the plugin tries again with a different search query.\nThe result from the second attempt may not be exact."
+          "tooltip": "Retry with a looser search, which may return the wrong lyrics"
         },
         "use-ytm-lyrics-without-proxy": {
           "label": "Use YTM lyrics with no proxy",
-          "tooltip": "Skip the YTM browse proxy and call YouTube Music directly using the app's authenticated session. Useful if you trust your network/region to allow direct browse calls."
+          "tooltip": "Fetch directly with your account instead of through the browse proxy"
         }
       },
       "name": "Lyrics Providers"
@@ -830,7 +830,7 @@
       "name": "No Google Login"
     },
     "notifications": {
-      "description": "Display a notification when a song starts playing (interactive notifications are available on Windows)",
+      "description": "Notify when a song starts",
       "like-status": {
         "disliked": "Disliked",
         "indifferent": "Removed rating",
@@ -903,7 +903,7 @@
       }
     },
     "precise-volume": {
-      "description": "Control the volume precisely using mousewheel/hotkeys, with a custom HUD and customizable volume steps",
+      "description": "Fine volume control with mousewheel and hotkeys",
       "menu": {
         "arrows-shortcuts": "Local Arrow-keys Controls",
         "custom-volume-steps": "Set Custom Volume Steps",
@@ -1005,7 +1005,7 @@
       }
     },
     "shortcuts": {
-      "description": "Allows setting global hotkeys for playback (play/pause/next/previous) and turning off media OSD by overriding media keys, turning on Ctrl/CMD + F to search, turning on Linux MPRIS support for media keys, and custom hotkeys for advanced users",
+      "description": "Global and local hotkeys, media key and MPRIS support",
       "menu": {
         "focus-window-on-double-play-pause": "Focus Window on Double Play/Pause Press",
         "override-media-keys": "Override Media Keys",
@@ -1049,7 +1049,7 @@
       "name": "Skip Silences"
     },
     "sponsorblock": {
-      "description": "Automatically Skips non-music parts like intro/outro or parts of music videos where the song isn't playing",
+      "description": "Skip non-music parts such as intros and outros",
       "name": "SponsorBlock",
       "settings": {
         "categories": "Segments to skip",
@@ -1256,7 +1256,7 @@
       "name": "Visualizer"
     },
     "gapless-playback": {
-      "description": "Preload the next queued song and bridge natural track changes without crossfading. Experimental; unavailable transitions use normal playback.",
+      "description": "Experimental gapless playback between songs",
       "name": "Gapless Playback [Beta]"
     },
     "toast-autoclose": {
@@ -1265,7 +1265,7 @@
     },
     "dismiss-multidevice-popup": {
       "name": "Dismiss Multidevice Popup",
-      "description": "Automatically closes the \"Listen on this device\" popup that appears when playback starts on another device."
+      "description": "Close the \"Listen on this device\" popup automatically"
     },
     "always-show-volume-slider": {
       "name": "Always Show Volume Slider",
@@ -1293,14 +1293,14 @@
     },
     "smooth-transitions": {
       "name": "Smooth Transitions",
-      "description": "Fade the volume smoothly when pausing, resuming, or manually switching songs, instead of an abrupt stop. Does not cover the click/cut when switching the system audio output device - that happens below the browser's audio layer and can't be smoothed from here.",
+      "description": "Fade on pause, resume and manual song changes",
       "menu": {
         "fade-on-pause": "Fade out on pause",
         "fade-on-skip": "Fade on manual skip (next/previous)"
       }
     },
     "playlist-search": {
-      "description": "Search through your playlists in the sidebar and 'Add to playlist' dialog (Cmd/Ctrl+F to search, Cmd/Ctrl+L to save current track)",
+      "description": "Search playlists in the sidebar and \"Add to playlist\"",
       "name": "Playlist Search",
       "templates": {
         "no-results": "No playlists found",
@@ -1320,11 +1320,11 @@
       }
     },
     "sfw-music": {
-      "description": "Automatically skips songs marked Explicit by YouTube Music. Pauses if an explicit queue repeats or no next song is available.",
+      "description": "Skip songs marked Explicit",
       "name": "SFW Music"
     },
     "playlist-indicator": {
-      "description": "Shows an icon on songs that are in one of your playlists; click it to see which ones, and uncheck a playlist to remove the song from it",
+      "description": "Mark songs that are already in your playlists",
       "edit-failed": "Could not update this playlist",
       "name": "Playlist Indicator",
       "popup-title": "In your playlists",
@@ -1381,7 +1381,7 @@
       }
     },
     "fullscreen-auto-hide": {
-      "description": "Automatically hide the player controls and mouse cursor after a few seconds of inactivity while in fullscreen",
+      "description": "Hide controls and cursor when idle in fullscreen",
       "name": "Fullscreen Auto-hide"
     },
     "seek-shortcuts": {
@@ -1539,7 +1539,7 @@
       "name": "Skip Live Songs"
     },
     "full-shuffle": {
-      "description": "Plays and shuffles the whole playlist instead of the first ~50 songs, keeps the playing song when shuffle is toggled, and keeps shuffle on when you start another song",
+      "description": "Shuffle the whole playlist, not just the first ~50 songs",
       "menu": {
         "keep-shuffle": "Keep shuffle on when starting another song",
         "load-whole-playlist": "Load the whole playlist into the queue"
@@ -1547,7 +1547,7 @@
       "name": "Full Playlist Shuffle"
     },
     "automix": {
-      "description": "Transitions between songs like Apple Music AutoMix: lets real endings play out and segues in as they die away, beat-matches songs with a steady beat (time-stretched, phrase aligned), trims silence, and can also do beat cuts or smooth fades. Don't use together with Crossfade",
+      "description": "Beat-matched DJ-style transitions. Do not use with Crossfade",
       "menu": {
         "active": "AutoMix on",
         "apple-analysis": "Use Apple Music's song analysis (beats, phrases, vocals) when available",
