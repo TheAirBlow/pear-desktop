@@ -60,6 +60,17 @@ export default createPlugin({
     disableDefaultLists: false,
     bypassAgeRestriction: false,
   } as TrackerBlockerConfig,
+  settings: [
+    {
+      type: 'select',
+      key: 'blocker',
+      label: () => t('plugins.do-not-track.menu.blocker'),
+      options: Object.values(blockers).map((blocker) => ({
+        value: blocker,
+        label: () => blocker,
+      })),
+    },
+  ],
   menu: async ({ getConfig, setConfig }) => {
     const config = await getConfig();
 
