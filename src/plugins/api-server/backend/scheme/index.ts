@@ -11,3 +11,5 @@ export * from './search';
 export * from './browse';
 export * from './play';
 export * from './song-details';
+export * from './playlist';
+export * from './player-state';
