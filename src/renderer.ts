@@ -1,10 +1,10 @@
 import i18next from 'i18next';
-import { setTheme } from 'mdui/functions/setTheme.js';
-import 'mdui/mdui.css';
+import mduiCss from 'mdui/mdui.css?inline';
 import 'mdui';
 
 import { loadI18n, setLanguage, t as i18t } from '@/i18n';
 import { LoggerPrefix } from '@/utils';
+import { adoptMduiStyles } from '@/utils/mdui-styles';
 import { bootStandaloneSettings } from '@/plugins/settings-ui/standalone';
 import {
   defaultTrustedTypePolicy,
@@ -45,13 +45,7 @@ import {
   type QueueDataLike,
 } from '@/providers/queue-playlist';
 
-setTheme('dark');
-// YouTube overwrites the classes of <html>, which drops mdui's theme class.
-new MutationObserver(() => {
-  if (!document.documentElement.classList.contains('mdui-theme-dark')) {
-    setTheme('dark');
-  }
-}).observe(document.documentElement, { attributeFilter: ['class'] });
+adoptMduiStyles(mduiCss);
 
 type PlayerBarController = {
   centerPlayerBar: () => void;
