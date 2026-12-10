@@ -809,7 +809,8 @@
           "api-settings": "Last.fm API Settings",
           "now-playing": "Send now playing",
           "love-on-like": "Love on like",
-          "timing": "Scrobble timing"
+          "timing": "Scrobble timing",
+          "login": "Log in to Last.fm…"
         },
         "listenbrainz": {
           "token": "Enter ListenBrainz user token",
