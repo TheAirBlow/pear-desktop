@@ -14,6 +14,8 @@
 
 <!--![Screenshot](web/screenshot.png "Screenshot")-->
 
+This branch carries extra changes and unmerged upstream pull requests, listed in [the merge notes](MERGED.md).
+
 - Native look & feel extension
 
 > [!IMPORTANT]
