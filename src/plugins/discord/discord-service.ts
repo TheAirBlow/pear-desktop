@@ -140,7 +140,9 @@ export class DiscordService {
           : undefined,
       smallImageText: config.showApplicationUser
         ? this.getApplicationUserName()
-        : undefined,
+        : !config.hideArtistImage
+          ? sanitizeActivityText(songInfo.artist)
+          : undefined,
       buttons: buildDiscordButtons(config, songInfo),
     };
 
