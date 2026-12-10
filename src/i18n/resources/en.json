@@ -1097,6 +1097,10 @@
       "templates": {
         "button": "Pitch"
       }
+    },
+    "sfw-music": {
+      "description": "Automatically skips songs marked Explicit by YouTube Music. Pauses if an explicit queue repeats or no next song is available.",
+      "name": "SFW Music"
     }
   }
 }
