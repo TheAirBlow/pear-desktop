@@ -247,7 +247,9 @@ export const setupAutoPlayChangedListener = singleton(() => {
     window.ipcRenderer.send('peard:autoplay-changed');
   });
 
-  observer.observe(autoplaySlider!, {
+  if (!autoplaySlider) return;
+
+  observer.observe(autoplaySlider, {
     attributes: true,
     childList: false,
     subtree: false,
@@ -373,6 +375,8 @@ export const setupSongInfo = (api: MusicPlayer) => {
       waitingTimeouts.set(videoData.videoId, timeoutId);
     }
   });
+
+  attachPlayPausedListeners();
 
   const video = document.querySelector('video');
 
