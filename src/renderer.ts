@@ -37,6 +37,10 @@ import type { PluginConfig, PluginDef } from '@/types/plugins';
 import type { QueueElement } from '@/types/queue';
 import type { SearchBoxElement } from '@/types/search-box-element';
 import type { RepeatMode } from '@/types/datahost-get-state';
+import {
+  sliceQueueDatasFromVideo,
+  type QueueDataLike,
+} from '@/providers/queue-playlist';
 
 setTheme('dark');
 
@@ -813,6 +817,73 @@ async function onApiLoaded() {
         });
     },
   );
+  window.ipcRenderer.on(
+    'peard:add-playlist-to-queue',
+    (
+      _,
+      playlistId: string,
+      videoId: string | undefined,
+      queueInsertPosition: string,
+    ) => {
+      const queue = document.querySelector<QueueElement>('#queue');
+      const app = document.querySelector<MusicPlayerAppElement>('ytmusic-app');
+      const store = queue?.queue.store.store;
+      if (!app || !store) return;
+
+      app.networkManager
+        .fetch('/music/get_queue', {
+          queueContextParams: store.getState().queue.queueContextParams,
+          playlistId,
+        })
+        .then((result) => {
+          const { queueDatas } = (result ?? {}) as { queueDatas?: unknown };
+          if (!Array.isArray(queueDatas)) return;
+
+          const items = (
+            videoId
+              ? sliceQueueDatasFromVideo(
+                  queueDatas as QueueDataLike[],
+                  videoId,
+                )
+              : queueDatas
+          )
+            .map((it) =>
+              typeof it === 'object' && it && 'content' in it
+                ? it.content
+                : null,
+            )
+            .filter(Boolean);
+          const queueItems = store.getState().queue.items;
+          const selected = queueItems.findIndex(
+            (it) =>
+              (
+                it.playlistPanelVideoRenderer ||
+                it.playlistPanelVideoWrapperRenderer?.primaryRenderer
+                  .playlistPanelVideoRenderer
+              )?.selected,
+          );
+
+          queue.dispatch({
+            type: 'ADD_ITEMS',
+            payload: {
+              nextQueueItemId: store.getState().queue.nextQueueItemId,
+              index:
+                queueInsertPosition === 'INSERT_AFTER_CURRENT_VIDEO' &&
+                selected >= 0
+                  ? selected + 1
+                  : queueItems.length,
+              items,
+              shuffleEnabled: false,
+              shouldAssignIds: true,
+            },
+          });
+        })
+        .catch(() => {
+          // ignore get_queue failures
+        });
+    },
+  );
+
   window.ipcRenderer.on(
     'peard:add-many-to-queue',
     (_, videoIds: string[], queueInsertPosition: string) => {

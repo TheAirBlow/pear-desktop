@@ -125,6 +125,26 @@ export const getSongControls = (win: BrowserWindow) => {
           : undefined,
       );
     },
+    addPlaylistToQueue: (
+      playlistId: string,
+      videoId: string | undefined,
+      queueInsertPosition: string,
+    ) => {
+      const playlistIdValue = parseStringFromArgsType(playlistId);
+      if (playlistIdValue === null) return;
+
+      const videoIdValue = videoId
+        ? parseStringFromArgsType(videoId)
+        : undefined;
+      if (videoIdValue === null) return;
+
+      win.webContents.send(
+        'peard:add-playlist-to-queue',
+        playlistIdValue,
+        videoIdValue,
+        queueInsertPosition,
+      );
+    },
     addSongsToQueue: (videoIds: string[], queueInsertPosition: string) => {
       if (!Array.isArray(videoIds) || videoIds.length === 0) return;
       win.webContents.send(
