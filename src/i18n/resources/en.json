@@ -1162,6 +1162,10 @@
     "fullscreen-auto-hide": {
       "description": "Automatically hide the player controls and mouse cursor after a few seconds of inactivity while in fullscreen",
       "name": "Fullscreen Auto-hide"
+    },
+    "seek-shortcuts": {
+      "description": "Seek 5 seconds backward/forward with the left/right arrow keys",
+      "name": "Seek Shortcuts"
     }
   }
 }
