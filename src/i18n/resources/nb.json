@@ -596,6 +596,27 @@
         "visualizer-type": "Visualisatortype"
       },
       "name": "Visualisator"
+    },
+    "chromecast": {
+      "description": "Spill YouTube Music på Google Cast-mottakere",
+      "dialog": {
+        "cancel": "Avbryt",
+        "choose-device": "Velg en Cast-enhet",
+        "no-devices": {
+          "detail": "Sjekk at denne datamaskinen og Cast-mottakeren er på samme nettverk, og at casting er aktivert på mottakeren.",
+          "mac-detail": "På macOS, tillat lokalnettverkstilgang for denne appen i systeminnstillinger.",
+          "message": "Fant ingen Google Cast-enheter"
+        },
+        "ok": "OK",
+        "stop": {
+          "confirm": "Slutt å caste",
+          "message": "Vil du slutte å caste til {{receiverName}}?"
+        }
+      },
+      "menu": {
+        "auto-cast-on-startup": "Automatisk cast til den siste enheten ved oppstart"
+      },
+      "name": "Google Cast"
     }
   }
 }

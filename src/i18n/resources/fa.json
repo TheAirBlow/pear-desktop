@@ -955,6 +955,27 @@
         "visualizer-type": "نوع نمایش‌دهنده تصویری"
       },
       "name": "نمایش‌دهنده تصویری"
+    },
+    "chromecast": {
+      "description": "YouTube Music را در گیرنده‌های Google Cast پخش کنید",
+      "dialog": {
+        "cancel": "لغو کنید",
+        "choose-device": "دستگاه Cast را انتخاب کنید",
+        "no-devices": {
+          "detail": "بررسی کنید که این رایانه و گیرنده Cast شما در یک شبکه باشند و ارسال محتوا در گیرنده فعال باشد.",
+          "mac-detail": "در macOS، دسترسی به شبکه محلی را برای این برنامه در تنظیمات سیستم مجاز کنید.",
+          "message": "هیچ دستگاه Google Cast پیدا نشد"
+        },
+        "ok": "OK",
+        "stop": {
+          "confirm": "توقف پخش",
+          "message": "ارسال به {{receiverName}} متوقف شود؟"
+        }
+      },
+      "menu": {
+        "auto-cast-on-startup": "ارسال خودکار به آخرین دستگاه هنگام راه‌اندازی"
+      },
+      "name": "Google Cast"
     }
   }
 }

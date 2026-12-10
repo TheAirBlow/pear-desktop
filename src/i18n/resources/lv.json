@@ -623,6 +623,27 @@
         "user-connected": "{{name}} pievienojās Mūzika Kopā sesijai",
         "user-disconnected": "{{name}} pameta Mūzika Kopā sesiju"
       }
+    },
+    "chromecast": {
+      "description": "Atskaņojiet YouTube mūziku Google Cast uztvērējos",
+      "dialog": {
+        "cancel": "Atcelt",
+        "choose-device": "Izvēlieties apraides ierīci",
+        "no-devices": {
+          "detail": "Pārbaudiet, vai šis dators un jūsu Cast uztvērējs ir vienā tīklā un vai uztvērējā ir iespējota apraide.",
+          "mac-detail": "Operētājsistēmā macOS sistēmas iestatījumos atļaujiet šai lietotnei piekļuvi vietējam tīklam.",
+          "message": "Netika atrasta neviena Google Cast ierīce"
+        },
+        "ok": "OK",
+        "stop": {
+          "confirm": "Pārtraukt apraidi",
+          "message": "Vai pārtraukt apraidi uz {{receiverName}}?"
+        }
+      },
+      "menu": {
+        "auto-cast-on-startup": "Automātiska apraide uz pēdējo ierīci startēšanas laikā"
+      },
+      "name": "Google Cast"
     }
   }
 }

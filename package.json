@@ -119,7 +119,9 @@
     "simple-youtube-age-restriction-bypass": "github:zerodytrash/Simple-YouTube-Age-Restriction-Bypass",
     "music-metadata": "13.1.0",
     "@slack/web-api": "^7.13.0",
-    "signalsmith-stretch": "1.3.2"
+    "signalsmith-stretch": "1.3.2",
+    "bonjour-service": "1.4.4",
+    "castv2": "0.1.10"
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "2.0.0",
