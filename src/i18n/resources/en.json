@@ -1045,6 +1045,10 @@
     "dismiss-multidevice-popup": {
       "name": "Dismiss Multidevice Popup",
       "description": "Automatically closes the \"Listen on this device\" popup that appears when playback starts on another device."
+    },
+    "always-show-volume-slider": {
+      "name": "Always Show Volume Slider",
+      "description": "Keeps the volume slider visible and draggable instead of only showing it on hover."
     }
   }
 }
