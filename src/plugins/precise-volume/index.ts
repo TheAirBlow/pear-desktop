@@ -3,7 +3,7 @@ import { globalShortcut, type MenuItem, webFrame } from 'electron';
 
 import { t } from '@/i18n';
 import promptOptions from '@/providers/prompt-options';
-import { createPlugin } from '@/utils';
+import { createBackend, createPlugin } from '@/utils';
 
 import { overrideListener } from './override';
 import {
@@ -46,6 +46,92 @@ export type PreciseVolumePluginConfig = {
    */
   savedVolume: number | undefined;
 };
+
+const backend = createBackend<
+  {
+    registeredShortcuts: Set<string>;
+    configuredShortcuts: PreciseVolumePluginConfig['globalShortcuts'] | null;
+    ipc: BackendContext<PreciseVolumePluginConfig>['ipc'] | null;
+    registerShortcuts(config: PreciseVolumePluginConfig): void;
+    unregisterShortcuts(): void;
+  },
+  PreciseVolumePluginConfig
+>({
+  registeredShortcuts: new Set<string>(),
+  configuredShortcuts: null,
+  ipc: null,
+  registerShortcuts(config: PreciseVolumePluginConfig) {
+    const configuredShortcuts = {
+      volumeUp: config.globalShortcuts?.volumeUp ?? '',
+      volumeDown: config.globalShortcuts?.volumeDown ?? '',
+    };
+    this.configuredShortcuts = configuredShortcuts;
+
+    if (!this.ipc) return;
+
+    const shortcuts = [
+      [configuredShortcuts.volumeUp, true],
+      [configuredShortcuts.volumeDown, false],
+    ] as const;
+
+    for (const [accelerator, toIncrease] of shortcuts) {
+      if (
+        !isValidAccelerator(accelerator) ||
+        this.registeredShortcuts.has(accelerator)
+      ) {
+        continue;
+      }
+
+      try {
+        if (
+          globalShortcut.register(accelerator, () =>
+            this.ipc?.send('changeVolume', toIncrease),
+          )
+        ) {
+          this.registeredShortcuts.add(accelerator);
+        } else {
+          console.warn(
+            `[precise-volume] Could not register global shortcut "${accelerator}" (already in use?)`,
+          );
+        }
+      } catch (error) {
+        console.warn(
+          `[precise-volume] Invalid global shortcut "${accelerator}"`,
+          error,
+        );
+      }
+    }
+  },
+  unregisterShortcuts() {
+    for (const accelerator of this.registeredShortcuts) {
+      globalShortcut.unregister(accelerator);
+    }
+    this.registeredShortcuts.clear();
+  },
+  async start({ getConfig, ipc }) {
+    this.ipc = ipc;
+    this.registerShortcuts(await getConfig());
+  },
+  onConfigChange(newConfig) {
+    const configuredShortcuts = newConfig.globalShortcuts;
+    if (
+      this.configuredShortcuts?.volumeUp ===
+        (configuredShortcuts?.volumeUp ?? '') &&
+      this.configuredShortcuts?.volumeDown ===
+        (configuredShortcuts?.volumeDown ?? '')
+    ) {
+      return;
+    }
+
+    this.unregisterShortcuts();
+    this.registerShortcuts(newConfig);
+  },
+  stop() {
+    this.unregisterShortcuts();
+    this.configuredShortcuts = null;
+    this.ipc = null;
+  },
+});
 
 export default createPlugin({
   name: () => t('plugins.precise-volume.name'),
@@ -186,84 +272,7 @@ export default createPlugin({
     ];
   },
 
-  backend: {
-    registeredShortcuts: new Set<string>(),
-    configuredShortcuts: null as
-      | PreciseVolumePluginConfig['globalShortcuts']
-      | null,
-    ipc: null as BackendContext<PreciseVolumePluginConfig>['ipc'] | null,
-    registerShortcuts(config: PreciseVolumePluginConfig) {
-      const configuredShortcuts = {
-        volumeUp: config.globalShortcuts?.volumeUp ?? '',
-        volumeDown: config.globalShortcuts?.volumeDown ?? '',
-      };
-      this.configuredShortcuts = configuredShortcuts;
-
-      if (!this.ipc) return;
-
-      const shortcuts = [
-        [configuredShortcuts.volumeUp, true],
-        [configuredShortcuts.volumeDown, false],
-      ] as const;
-
-      for (const [accelerator, toIncrease] of shortcuts) {
-        if (
-          !isValidAccelerator(accelerator) ||
-          this.registeredShortcuts.has(accelerator)
-        ) {
-          continue;
-        }
-
-        try {
-          if (
-            globalShortcut.register(accelerator, () =>
-              this.ipc?.send('changeVolume', toIncrease),
-            )
-          ) {
-            this.registeredShortcuts.add(accelerator);
-          } else {
-            console.warn(
-              `[precise-volume] Could not register global shortcut "${accelerator}" (already in use?)`,
-            );
-          }
-        } catch (error) {
-          console.warn(
-            `[precise-volume] Invalid global shortcut "${accelerator}"`,
-            error,
-          );
-        }
-      }
-    },
-    unregisterShortcuts() {
-      for (const accelerator of this.registeredShortcuts) {
-        globalShortcut.unregister(accelerator);
-      }
-      this.registeredShortcuts.clear();
-    },
-    async start({ getConfig, ipc }) {
-      this.ipc = ipc;
-      this.registerShortcuts(await getConfig());
-    },
-    onConfigChange(newConfig) {
-      const configuredShortcuts = newConfig.globalShortcuts;
-      if (
-        this.configuredShortcuts?.volumeUp ===
-          (configuredShortcuts?.volumeUp ?? '') &&
-        this.configuredShortcuts?.volumeDown ===
-          (configuredShortcuts?.volumeDown ?? '')
-      ) {
-        return;
-      }
-
-      this.unregisterShortcuts();
-      this.registerShortcuts(newConfig);
-    },
-    stop() {
-      this.unregisterShortcuts();
-      this.configuredShortcuts = null;
-      this.ipc = null;
-    },
-  },
+  backend,
 
   preload: {
     /** Restore the saved volume before YTM starts playback */

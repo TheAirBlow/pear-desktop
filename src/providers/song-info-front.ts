@@ -376,8 +376,6 @@ export const setupSongInfo = (api: MusicPlayer) => {
     }
   });
 
-  attachPlayPausedListeners();
-
   const video = document.querySelector('video');
 
   if (video) {
