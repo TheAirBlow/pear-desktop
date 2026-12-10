@@ -27,7 +27,12 @@ export default createPlugin<
     defaultTextString: '♪',
     lineEffect: 'fancy',
     romanization: true,
+<<<<<<< HEAD
     useYTMLyricsWithoutProxy: false,
+=======
+    bigRomanization: true,
+    bigLyrics: false,
+>>>>>>> pr/4580
   },
 
   menu,

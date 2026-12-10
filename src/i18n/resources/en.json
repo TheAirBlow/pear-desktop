@@ -1072,6 +1072,14 @@
             }
           },
           "tooltip": "Convert Chinese character to Traditional or Simplified"
+        },
+        "big-romanization": {
+          "label": "Big romanized lyrics",
+          "tooltip": "Make romanized lyrics bigger, and kanji, hangul, etc. smaller"
+        },
+        "big-lyrics": {
+          "label": "Big lyrics layout",
+          "tooltip": "Make the lyrics panel wider and the lyrics much bigger"
         }
       },
       "lyrics-language": {

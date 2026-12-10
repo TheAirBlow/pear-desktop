@@ -11,7 +11,13 @@ export type SyncedLyricsPluginConfig = {
   showLyricsEvenIfInexact: boolean;
   lineEffect: LineEffect;
   romanization: boolean;
+<<<<<<< HEAD
   useYTMLyricsWithoutProxy: boolean;
+=======
+  bigRomanization: boolean;
+  /** Wider lyrics panel and much bigger lyrics */
+  bigLyrics?: boolean;
+>>>>>>> pr/4580
   convertChineseCharacter?:
     | 'simplifiedToTraditional'
     | 'traditionalToSimplified'

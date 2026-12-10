@@ -5,7 +5,12 @@ import { createRenderer } from '@/utils';
 import { waitForElement } from '@/utils/wait-for-element';
 
 import { disposeReactiveRoot, reactiveOwner } from './reactive-root';
-import { config, setConfig, setCurrentTime } from './renderer';
+import {
+  clearBigLyricsLayout,
+  config,
+  setConfig,
+  setCurrentTime,
+} from './renderer';
 import { currentLyrics, fetchLyrics } from './store';
 import { romanize, selectors, tabStates } from './utils';
 
@@ -145,5 +150,6 @@ export const renderer = createRenderer<
   stop(ctx: RendererContext<SyncedLyricsPluginConfig>) {
     disposeReactiveRoot();
     ctx.ipc.send('synced-lyrics:mini-lyrics', { state: 'none' });
+    clearBigLyricsLayout();
   },
 });
