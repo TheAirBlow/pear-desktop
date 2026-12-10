@@ -116,7 +116,8 @@
     "virtua": "0.54.2",
     "vudio": "2.1.1",
     "youtubei.js": "18.3.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "simple-youtube-age-restriction-bypass": "github:zerodytrash/Simple-YouTube-Age-Restriction-Bypass"
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "2.0.0",
