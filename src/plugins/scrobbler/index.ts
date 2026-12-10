@@ -108,6 +108,34 @@ export interface ScrobblerPluginConfig {
        */
       loveOnLike: boolean;
     };
+    librefm: {
+      /**
+       * Enable Libre.fm scrobbling
+       *
+       * @default false
+       */
+      enabled: boolean;
+      /**
+       * Session key used for scrobbling
+       */
+      sessionKey: string | undefined;
+      /**
+       * Root of the Libre.fm API
+       *
+       * @default 'https://libre.fm/2.0/'
+       */
+      apiRoot: string;
+      /** Send "now playing" updates to Libre.fm */
+      nowPlaying: boolean;
+      /** Skip scrobbling tracks shorter than this many seconds */
+      minSongDuration: number;
+      /** Scrobble once this percentage of the track has played */
+      delayPercent: number;
+      /** Scrobble at the latest after this many seconds */
+      delaySeconds: number;
+      /** Love a track on Libre.fm when it is liked in the player */
+      loveOnLike: boolean;
+    };
     listenbrainz: {
       /**
        * Enable ListenBrainz scrobbling
@@ -176,6 +204,16 @@ export const defaultConfig: ScrobblerPluginConfig = {
       apiRoot: 'https://ws.audioscrobbler.com/2.0/',
       apiKey: '04d76faaac8726e60988e14c105d421a',
       secret: 'a5d2a36fdf64819290f6982481eaffa2',
+      nowPlaying: true,
+      minSongDuration: 30,
+      delayPercent: 50,
+      delaySeconds: 240,
+      loveOnLike: false,
+    },
+    librefm: {
+      enabled: false,
+      sessionKey: undefined,
+      apiRoot: 'https://libre.fm/2.0/',
       nowPlaying: true,
       minSongDuration: 30,
       delayPercent: 50,
