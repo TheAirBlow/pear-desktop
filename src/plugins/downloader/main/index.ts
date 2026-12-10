@@ -13,7 +13,6 @@ import lazyVar from 'lazy-var';
 import { type TagPatch, updateBuffer } from 'music-metadata';
 import {
   Innertube,
-  Log,
   UniversalCache,
   Utils,
   YTNodes,
@@ -27,7 +26,8 @@ import { getNetFetchAsFetch } from '@/plugins/utils/main';
 import { setupYoutubeiEvaluator } from '@/plugins/utils/main/youtubei';
 import {
   registerCallback,
-  cleanupName,
+  cleanupTitle,
+  cleanupArtist,
   getImage,
   MediaType,
   type SongInfo,
@@ -35,34 +35,14 @@ import {
 } from '@/providers/song-info';
 
 import {
-  attachWindow,
-  clearFinishedTasks,
-  createTask,
-  dismissTask,
-  DownloadCancelledError,
-  finishTask,
-  getTask,
-  isCancelRequested,
-  releaseCancel,
-  requestCancel,
-  resendState,
-  throwIfCancelled,
-  updateTask,
-} from './progress';
-import { enqueue, isQueued } from './queue';
-import {
   cropMaxWidth,
   getFolder,
+  sendError as sendError_,
   sendFeedback as sendFeedback_,
+  setBadge,
 } from './utils';
 
-import {
-  DefaultPresetList,
-  DownloaderIPC,
-  type PlaybackProgress,
-  type Preset,
-  VideoFormatList,
-} from '../types';
+import { DefaultPresetList, type Preset, VideoFormatList } from '../types';
 
 import type { DownloaderPluginConfig } from '../index';
 import type { BackendContext } from '@/types/contexts';
@@ -75,52 +55,6 @@ import type {
 } from 'bgutils-js/shared-types';
 
 type CustomSongInfo = SongInfo & { trackId?: string };
-
-/**
- * A failure that repeating cannot fix, such as an unplayable video. Everything
- * else is treated as temporary - deciding that by error message would depend
- * on the language the app happens to run in.
- */
-class PermanentDownloadError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'PermanentDownloadError';
-  }
-}
-
-/** A single song download, either triggered manually or automatically */
-interface SongRequest {
-  /** Resolved video id; preferred over `url` */
-  id?: string;
-  /** Watch URL, used when no id is known yet */
-  url?: string;
-  /** Target folder; falls back to the configured download folder */
-  folder?: string;
-  trackId?: string;
-  playlistTitle?: string;
-  playlistIndex?: number;
-  playlistSize?: number;
-  automatic?: boolean;
-}
-
-/** Share of the task progress that is spent on downloading vs. converting */
-const DOWNLOAD_PROGRESS_SHARE = 0.45;
-const CONVERT_PROGRESS_SHARE = 0.5;
-/** How often the premium check is re-evaluated */
-const PREMIUM_CACHE_TTL = 60_000;
-/** Attempts per download before it is reported as failed */
-const MAX_ATTEMPTS = 3;
-/** Grace period before a failed download is attempted again */
-const RETRY_DELAY = 4000;
-/** Waiting times before a request is sent over both routes again */
-const REQUEST_RETRY_DELAYS = [500, 2000, 6000];
-/** Breather between two songs of a playlist */
-const PLAYLIST_ITEM_PAUSE = 750;
-/** Upper bound for the "already downloaded automatically" memory */
-const AUTO_DOWNLOAD_MEMORY = 500;
-
-/** Resolves after the given delay */
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ffmpeg = lazyVar.lazy(async () =>
   (await import('@ffmpeg.wasm/main')).createFFmpeg({
@@ -136,23 +70,53 @@ setupYoutubeiEvaluator();
 let yt: Innertube;
 let win: BrowserWindow;
 let playingUrl: string;
-let config: DownloaderPluginConfig;
 
-let premiumCache: { value: boolean; checkedAt: number } | undefined;
+const generatePoToken = async (
+  fetchFunction: FetchFunction,
+  requestKey: string,
+  identifier: string,
+  { program, globalName }: IBotguardClientSideBgChallenge,
+) => {
+  const botguard = await BotGuardClient.create({
+    program,
+    globalName,
+    globalObject: globalThis,
+  });
 
-/** Whether the signed-in account has Premium, cached for a short while */
-const isPremium = async () => {
-  if (premiumCache && Date.now() - premiumCache.checkedAt < PREMIUM_CACHE_TTL) {
-    return premiumCache.value;
-  }
+  const webPoSignalOutput: WebPoSignalOutput = [];
+  const botguardResponse = await botguard.snapshot({ webPoSignalOutput });
 
-  const value = await resolveIsPremium();
-  premiumCache = { value, checkedAt: Date.now() };
-  return value;
+  const integrityTokenResponse = await fetchFunction(buildURL('GenerateIT'), {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify([requestKey, botguardResponse]),
+  });
+  const [
+    integrityToken,
+    estimatedTtlSecs,
+    mintRefreshThreshold,
+    websafeFallbackToken,
+  ] = (await integrityTokenResponse.json()) as [
+    IntegrityTokenData['integrityToken'],
+    IntegrityTokenData['estimatedTtlSecs'],
+    IntegrityTokenData['mintRefreshThreshold'],
+    IntegrityTokenData['websafeFallbackToken'],
+  ];
+
+  const webPoMinter = await WebPoMinter.create(
+    {
+      integrityToken,
+      estimatedTtlSecs,
+      mintRefreshThreshold,
+      websafeFallbackToken,
+    },
+    webPoSignalOutput,
+  );
+
+  return webPoMinter.mintAsWebsafeString(identifier);
 };
 
-/** Reads the sign-in state and the upgrade entry out of the page */
-const resolveIsPremium = async () => {
+const isPremium = async () => {
   // If signed out, it is understood as non-premium
   const isSignedIn = (await win.webContents.executeJavaScript(
     '!!yt.config_.LOGGED_IN',
@@ -175,165 +139,15 @@ const resolveIsPremium = async () => {
   )) as boolean;
 };
 
-/** Full error text for the dialog and the log, including the cause */
-const describeError = (error: unknown, source?: string) => {
-  const causeOf = (err: Error) =>
-    err.cause
-      ? `\n\n${
-          // oxlint-disable-next-line typescript/no-base-to-string,typescript/restrict-template-expressions
-          err.cause instanceof Error ? err.cause.toString() : err.cause
-        }`
-      : '';
-
-  const message =
-    error instanceof Error
-      ? `${error.toString()}${causeOf(error)}`
-      : String(error);
-
-  return source ? `${message}\nin ${source}` : message;
-};
-
-/** One-line error text, as it is shown in the progress panel */
-const shortErrorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 /**
- * A request body can only be sent once, so requests that carry a stream or a
- * blob are handed through without retrying.
+ * Routes downloader errors to notification without stealing window focus.
+ * @param error The error encountered during download
+ * @param source Optional identifier describing what was being downloaded
  */
-const canRepeatRequest = (input: RequestInfo | URL, init?: RequestInit) => {
-  if (input instanceof Request && input.body) return false;
-
-  const body = init?.body;
-  return (
-    body === undefined ||
-    body === null ||
-    typeof body === 'string' ||
-    body instanceof URLSearchParams ||
-    ArrayBuffer.isView(body) ||
-    body instanceof ArrayBuffer
-  );
-};
-
-/** Host and path of a request, to keep the log lines readable */
-const describeRequest = (input: RequestInfo | URL) => {
-  const raw =
-    typeof input === 'string'
-      ? input
-      : input instanceof URL
-        ? input.href
-        : input.url;
-
-  const url = URL.parse(raw);
-  return url ? `${url.host}${url.pathname}` : raw;
-};
-
-/**
- * Node's own fetch. Electron's `net.fetch` runs through Chromium, which
- * rejects requests that are perfectly fine for a plain HTTP client - the
- * `net::ERR_FAILED` bursts this plugin used to die on. Innertube sends its
- * cookies as headers, so a request does not lose anything on this route.
- */
-const nodeFetch: typeof fetch = (input, init) => {
-  if (init?.body && !init.method) {
-    init = { ...init, method: 'POST' };
-  }
-
-  return globalThis.fetch(input, init);
-};
-
-type TransportName = 'electron' | 'node';
-
-/**
- * Sends a request over both transports before giving up, waiting a little
- * longer after every full round.
- *
- * Only rejected requests are repeated; a response with an error status is
- * passed through untouched, as is a request whose body can be sent only once.
- */
-const createRetryingFetch = (): typeof fetch => {
-  const transports: Record<TransportName, typeof fetch> = {
-    electron: getNetFetchAsFetch(),
-    node: nodeFetch,
-  };
-
-  // Once one route proves to be the working one, it goes first
-  let preferred: TransportName = 'electron';
-  let rescues = 0;
-
-  return (async (input: RequestInfo | URL, init?: RequestInit) => {
-    // A body that can only be read once stays on the original route
-    const repeatable = canRepeatRequest(input, init);
-    const order: TransportName[] = !repeatable
-      ? ['electron']
-      : preferred === 'electron'
-        ? ['electron', 'node']
-        : ['node', 'electron'];
-    let lastError: unknown;
-
-    for (let round = 0; round <= REQUEST_RETRY_DELAYS.length; round++) {
-      for (const transport of order) {
-        try {
-          const response = await transports[transport](input, init);
-
-          if (transport !== preferred) {
-            rescues++;
-            if (rescues >= 3) {
-              console.log(
-                `[downloader] switching to the ${transport} network stack for this session`,
-              );
-              preferred = transport;
-              rescues = 0;
-            }
-          }
-
-          return response;
-        } catch (error: unknown) {
-          lastError = error;
-
-          if (
-            (error as Error | undefined)?.name === 'AbortError' ||
-            !repeatable
-          ) {
-            throw error;
-          }
-        }
-      }
-
-      const delay = REQUEST_RETRY_DELAYS[round];
-      if (delay === undefined) break;
-
-      console.warn(
-        `[downloader] ${describeRequest(input)} failed on both routes (${shortErrorMessage(
-          lastError,
-        )}), retrying in ${delay}ms`,
-      );
-      await sleep(delay);
-    }
-
-    throw lastError;
-  }) as typeof fetch;
-};
-
-/** Logs the message and puts it in front of the user */
-const showErrorDialog = (message: string) => {
-  console.error(message);
-  dialog.showMessageBox(win, {
-    type: 'info',
-    buttons: [t('plugins.downloader.backend.dialog.error.buttons.ok')],
-    title: t('plugins.downloader.backend.dialog.error.title'),
-    message: t('plugins.downloader.backend.dialog.error.message'),
-    detail: message,
-  });
-};
-
-/** Reports an error that happened outside of a concrete download task */
 const sendError = (error: Error, source?: string) => {
-  sendFeedback_(win); // Reset feedback
-  showErrorDialog(describeError(error, source));
+  sendError_(win, error, source);
 };
 
-/** Session cookies of the window, Innertube needs them to act as signed in */
 export const getCookieFromWindow = async (win: BrowserWindow) => {
   return (
     await win.webContents.session.cookies.get({
@@ -344,7 +158,8 @@ export const getCookieFromWindow = async (win: BrowserWindow) => {
     .join(';');
 };
 
-/** Registers the IPC handlers of the plugin and starts the Innertube session */
+let config: DownloaderPluginConfig;
+
 export const onMainLoad = async ({
   window: _win,
   getConfig,
@@ -352,53 +167,12 @@ export const onMainLoad = async ({
 }: BackendContext<DownloaderPluginConfig>) => {
   win = _win;
   config = await getConfig();
-  attachWindow(win);
-
-  // Registered before the (slow) session setup, otherwise early events from the
-  // renderer - like the first playback updates - would be lost
-  ipc.handle('download-song', (url: string) => downloadSong(url));
-  ipc.on('peard:video-src-changed', (data: GetPlayerResponse) => {
-    playingUrl = data.microformat.microformatDataRenderer.urlCanonical;
-  });
-  ipc.handle('download-playlist-request', async (url: string) =>
-    downloadPlaylist(url),
-  );
-
-  // Progress panel interactions
-  ipc.on(DownloaderIPC.cancel, (id: string) => requestCancel(id));
-  ipc.on(DownloaderIPC.dismiss, (id: string) => {
-    retryRequests.delete(id);
-    dismissTask(id);
-  });
-  ipc.on(DownloaderIPC.clearFinished, () => clearFinishedTasks());
-  ipc.on(DownloaderIPC.retry, (id: string) => retryTask(id));
-  ipc.on(DownloaderIPC.rendererReady, () => {
-    // The renderer may have reloaded: make sure it knows about running jobs
-    resendState();
-    // Ask the song-info provider to report playback time (fallback trigger)
-    ipc.send('peard:setup-time-changed-listener');
-  });
-
-  setupAutomaticDownloads({ ipc });
-
-  sessionReady = setupSession();
-  await sessionReady;
-};
-
-/** Resolves once the Innertube session is usable */
-let sessionReady: Promise<void> | undefined;
-
-/** Creates the Innertube session and, when possible, a PoToken for it */
-const setupSession = async () => {
-  // Parser mismatches are reported for pages this plugin does not even look
-  // at; they are noise between the actual download messages
-  Log.setLevel(Log.Level.ERROR);
 
   yt = await Innertube.create({
     cache: new UniversalCache(false),
     cookie: await getCookieFromWindow(win),
     generate_session_locally: true,
-    fetch: createRetryingFetch(),
+    fetch: getNetFetchAsFetch(),
   });
 
   const requestKey = 'O43z0dpjhgX20SCx4KAo';
@@ -426,12 +200,7 @@ const setupSession = async () => {
         document,
       });
 
-      const bgConfig: BgConfig = {
-        fetch: createRetryingFetch(),
-        globalObj: globalThis,
-        identifier: visitorData,
-        requestKey,
-      };
+      const fetchFunction = getNetFetchAsFetch();
 
       const bgChallenge = await getChallenge({ requestKey, fetchFunction });
       const interpreterJavascript =
@@ -459,336 +228,174 @@ const setupSession = async () => {
       cleanUp(globalThis);
     }
   }
+
+  ipc.handle('download-song', (url: string) => downloadSong(url));
+  ipc.on('peard:video-src-changed', (data: GetPlayerResponse) => {
+    playingUrl = data.microformat.microformatDataRenderer.urlCanonical;
+  });
+  ipc.handle('download-playlist-request', async (url: string) =>
+    downloadPlaylist(url),
+  );
+
+  downloadSongOnFinishSetup({ ipc, getConfig });
 };
 
-/** Waits for the session, so downloads can be queued while it is still loading */
-const waitForSession = async () => {
-  if (!sessionReady) {
-    sessionReady = setupSession();
-  }
-
-  await sessionReady;
-};
-
-/** Keeps the local copy of the plugin config up to date */
 export const onConfigChange = (newConfig: DownloaderPluginConfig) => {
   config = newConfig;
 };
 
-/** Configured download folder, or the one of the system */
-const defaultDownloadFolder = () =>
-  config.downloadFolder || app.getPath('downloads');
-
-/** Key a request is deduplicated by inside the queue */
-const requestKeyOf = (request: SongRequest) =>
-  `song:${request.id ?? request.url ?? ''}:${request.folder ?? ''}`;
-
-/** Placeholder for the panel, until the real title is resolved */
-const taskLabelOf = (request: SongRequest) =>
-  request.id ?? request.url ?? t('plugins.downloader.templates.button');
-
-/** Queues a single song download and returns the created task id */
-const queueSongDownload = (request: SongRequest): string | null => {
-  const key = requestKeyOf(request);
-  if (isQueued(key)) {
-    return null;
-  }
-
-  const taskId = createTask({
-    title: taskLabelOf(request),
-    automatic: request.automatic ?? false,
-    playlistTitle: request.playlistTitle,
-    playlistIndex: request.playlistIndex,
-    playlistSize: request.playlistSize,
-    retryable: true,
-  });
-
-  enqueue(key, async () => {
-    await runSongDownload(request, taskId);
-  });
-  return taskId;
-};
-
-/** Keeps failed downloads around so the panel can offer a retry */
-const retryRequests = new Map<string, SongRequest>();
-const MAX_RETRY_REQUESTS = 200;
-
-/** Stores the request behind a task, dropping the oldest ones when it gets full */
-const rememberRetryRequest = (taskId: string, request: SongRequest) => {
-  if (retryRequests.size >= MAX_RETRY_REQUESTS) {
-    retryRequests.delete(retryRequests.keys().next().value!);
-  }
-
-  retryRequests.set(taskId, request);
-};
-
-/** Queues a failed task again and takes the old entry out of the panel */
-const retryTask = (taskId: string) => {
-  const request = retryRequests.get(taskId);
-  const task = getTask(taskId);
-  if (!request || !task) return;
-
-  dismissTask(taskId);
-  retryRequests.delete(taskId);
-  queueSongDownload(request);
-};
-
-/** Cancellations and permanently unplayable videos are not worth another attempt */
-const isRetryableError = (error: unknown) =>
-  !(error instanceof DownloadCancelledError) &&
-  !(error instanceof PermanentDownloadError);
-
-type DownloadOutcome = 'done' | 'cancelled' | 'error';
-
-/** Runs a download job, handles retries and reports the result to the panel */
-const runSongDownload = async (
-  request: SongRequest,
-  taskId: string,
-): Promise<DownloadOutcome> => {
+/**
+ * Downloads a song given its YouTube or YouTube Music URL.
+ * @param url Full song or video URL
+ * @param playlistFolder Optional destination folder for playlist tracks
+ * @param trackId Optional track index or number for metadata tags
+ * @param increasePlaylistProgress Optional progress reporting callback
+ */
+export async function downloadSong(
+  url: string,
+  playlistFolder?: string,
+  trackId?: string,
+  increasePlaylistProgress: (value: number) => void = () => {},
+) {
+  let resolvedName;
   try {
-    rememberRetryRequest(taskId, request);
-
-    if (isCancelRequested(taskId)) {
-      finishTask(taskId, 'cancelled');
-      return 'cancelled';
-    }
-
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      try {
-        await downloadSongUnsafe(request, taskId);
-        retryRequests.delete(taskId);
-        return 'done';
-      } catch (error: unknown) {
-        if (error instanceof DownloadCancelledError) {
-          finishTask(taskId, 'cancelled');
-          retryRequests.delete(taskId);
-          if (!request.playlistTitle) sendFeedback_(win);
-          return 'cancelled';
-        }
-
-        if (attempt < MAX_ATTEMPTS && isRetryableError(error)) {
-          console.warn(
-            `[downloader] attempt ${attempt} failed, retrying`,
-            shortErrorMessage(error),
-          );
-          updateTask(taskId, { status: 'queued', progress: -1 });
-          await sleep(RETRY_DELAY * attempt);
-          if (isCancelRequested(taskId)) {
-            finishTask(taskId, 'cancelled');
-            return 'cancelled';
-          }
-          continue;
-        }
-
-        const task = getTask(taskId);
-        const source =
-          task && task.title !== taskLabelOf(request)
-            ? `${task.artist ? `${task.artist} - ` : ''}${task.title}`
-            : taskLabelOf(request);
-
-        finishTask(taskId, 'error', shortErrorMessage(error));
-        console.error(describeError(error, source));
-
-        // Playlist items stay silent, a modal per failed song would be
-        // unusable. Automatic downloads only speak up when the progress panel
-        // is switched off, so a failure is never completely silent
-        const reportedByPanel =
-          !!request.playlistTitle || (request.automatic && config.showProgress);
-        if (!reportedByPanel) {
-          sendFeedback_(win);
-          showErrorDialog(describeError(error, source));
-        }
-        return 'error';
-      }
-    }
-
-    return 'error';
-  } finally {
-    releaseCancel(taskId);
-  }
-};
-
-/** Queues the song behind a watch URL */
-export function downloadSong(url: string, folder?: string) {
-  queueSongDownload({ url, folder: folder ?? defaultDownloadFolder() });
-}
-
-/** Queues a song by its video id */
-export function downloadSongFromId(id: string, folder?: string) {
-  queueSongDownload({ id, folder: folder ?? defaultDownloadFolder() });
-}
-
-/* ------------------------------ auto download ----------------------------- */
-
-const automaticallyDownloaded = new Set<string>();
-
-/** Notes a video as automatically downloaded, forgetting the oldest ones */
-const rememberAutomaticDownload = (videoId: string) => {
-  if (automaticallyDownloaded.size >= AUTO_DOWNLOAD_MEMORY) {
-    // Drop the oldest entry, insertion order is guaranteed for Set
-    automaticallyDownloaded.delete(
-      automaticallyDownloaded.values().next().value!,
+    await downloadSongUnsafe(
+      false,
+      url,
+      (name: string) => (resolvedName = name),
+      playlistFolder,
+      trackId,
+      increasePlaylistProgress,
     );
+  } catch (error: unknown) {
+    sendError(error as Error, resolvedName || url);
   }
-
-  automaticallyDownloaded.add(videoId);
-};
-
-interface PlaybackSnapshot {
-  videoId: string;
-  /** Furthest position reached in this song */
-  elapsed: number;
-  duration: number;
 }
-
-let currentPlayback: PlaybackSnapshot | undefined;
-
-/** Whether the song has played far enough for the configured trigger */
-const thresholdReached = (snapshot: PlaybackSnapshot) => {
-  const settings = config.downloadOnFinish;
-  if (!settings) return false;
-
-  return settings.mode === 'percent'
-    ? snapshot.elapsed >= snapshot.duration * (settings.percent / 100)
-    : snapshot.duration - snapshot.elapsed <= settings.seconds;
-};
-
-/** Starts the automatic download of a song, at most once per video */
-const maybeDownloadAutomatically = (
-  snapshot: PlaybackSnapshot,
-  reason: 'threshold' | 'song-change',
-) => {
-  const settings = config.downloadOnFinish;
-  if (!settings?.enabled) return;
-  if (automaticallyDownloaded.has(snapshot.videoId)) return;
-  if (!thresholdReached(snapshot)) return;
-
-  rememberAutomaticDownload(snapshot.videoId);
-  console.log(
-    `[downloader] automatic download (${reason}) of ${snapshot.videoId} at ${Math.floor(
-      snapshot.elapsed,
-    )}/${Math.floor(snapshot.duration)}s`,
-  );
-
-  queueSongDownload({
-    id: snapshot.videoId,
-    folder: settings.folder || defaultDownloadFolder(),
-    automatic: true,
-  });
-};
 
 /**
- * Keeps track of what is playing and triggers the automatic download.
- *
- * Fed by two independent sources (the plugin renderer and the song-info
- * provider), so a missing event from one of them is not fatal. The download
- * starts as soon as the configured threshold is reached; if those updates stop
- * coming - a stalled player, a closed menu, an unloaded renderer - the song
- * still gets its chance when the next one starts, which is how the feature
- * behaved before.
+ * Downloads a song given its YouTube video identifier.
+ * @param id Unique video or track ID
+ * @param playlistFolder Optional destination folder for playlist tracks
+ * @param trackId Optional track index or number for metadata tags
+ * @param increasePlaylistProgress Optional progress reporting callback
  */
-const trackPlayback = (
-  videoId: string | undefined,
-  elapsed: number,
-  duration: number,
-) => {
-  if (!videoId) return;
-  if (!Number.isFinite(duration) || duration <= 0) return;
-  if (!Number.isFinite(elapsed) || elapsed < 0) return;
-
-  if (currentPlayback && currentPlayback.videoId !== videoId) {
-    // Last chance for the song that just ended
-    maybeDownloadAutomatically(currentPlayback, 'song-change');
-    currentPlayback = undefined;
+export async function downloadSongFromId(
+  id: string,
+  playlistFolder?: string,
+  trackId?: string,
+  increasePlaylistProgress: (value: number) => void = () => {},
+) {
+  let resolvedName;
+  try {
+    await downloadSongUnsafe(
+      true,
+      id,
+      (name: string) => (resolvedName = name),
+      playlistFolder,
+      trackId,
+      increasePlaylistProgress,
+    );
+  } catch (error: unknown) {
+    sendError(error as Error, resolvedName || id);
   }
+}
 
-  if (currentPlayback) {
-    // Seeking backwards must not lower how far the song has been played
-    currentPlayback.elapsed = Math.max(currentPlayback.elapsed, elapsed);
-    currentPlayback.duration = duration;
-  } else {
-    currentPlayback = { videoId, elapsed, duration };
-    if (is.dev()) {
-      console.log(
-        `[downloader] tracking ${videoId} (${Math.floor(duration)}s)`,
-      );
-    }
-  }
-
-  maybeDownloadAutomatically(currentPlayback, 'threshold');
-};
-
-/** Subscribes to both playback sources that feed "download on finish" */
-function setupAutomaticDownloads({
+function downloadSongOnFinishSetup({
   ipc,
-}: Pick<BackendContext<DownloaderPluginConfig>, 'ipc'>) {
-  // Primary source: the plugin renderer reports the real player position
-  ipc.on(DownloaderIPC.playbackProgress, (progress: PlaybackProgress) => {
-    trackPlayback(progress.videoId, progress.elapsed, progress.duration);
-  });
+}: Pick<BackendContext<DownloaderPluginConfig>, 'ipc' | 'getConfig'>) {
+  let currentUrl: string | undefined;
+  let duration: number | undefined;
+  let time = 0;
 
-  // Fallback source: the shared song-info provider
+  const defaultDownloadFolder = app.getPath('downloads');
+
   registerCallback((songInfo: SongInfo, event) => {
-    if (
-      event !== SongInfoEvent.TimeChanged &&
-      event !== SongInfoEvent.PlayOrPaused &&
-      event !== SongInfoEvent.VideoSrcChanged
-    ) {
+    if (event === SongInfoEvent.TimeChanged) {
+      const elapsedSeconds = songInfo.elapsedSeconds ?? 0;
+      if (elapsedSeconds > time) time = elapsedSeconds;
       return;
     }
+    if (
+      !songInfo.isPaused &&
+      songInfo.url !== currentUrl &&
+      config.downloadOnFinish?.enabled
+    ) {
+      if (typeof currentUrl === 'string' && duration && duration > 0) {
+        if (
+          config.downloadOnFinish.mode === 'seconds' &&
+          duration - time <= config.downloadOnFinish.seconds
+        ) {
+          downloadSong(
+            currentUrl,
+            config.downloadOnFinish.folder ??
+              config.downloadFolder ??
+              defaultDownloadFolder,
+          );
+        } else if (
+          config.downloadOnFinish.mode === 'percent' &&
+          time >= duration * (config.downloadOnFinish.percent / 100)
+        ) {
+          downloadSong(
+            currentUrl,
+            config.downloadOnFinish.folder ??
+              config.downloadFolder ??
+              defaultDownloadFolder,
+          );
+        }
+      }
 
-    trackPlayback(
-      songInfo.videoId,
-      songInfo.elapsedSeconds ?? 0,
-      songInfo.songDuration,
-    );
+      currentUrl = songInfo.url;
+      duration = songInfo.songDuration;
+      time = 0;
+    }
   });
 
-  // The renderer might have loaded before this plugin finished booting, so the
-  // listener is requested again on every player load
   ipcMain.on('peard:player-api-loaded', () => {
     ipc.send('peard:setup-time-changed-listener');
   });
 }
 
-/* ------------------------------- downloading ------------------------------ */
-
-/** The configured ffmpeg preset, falling back to the mp3 default */
-const resolvePreset = (): Preset => {
-  const selected = config.selectedPreset ?? 'mp3 (256kbps)';
-  if (selected === 'Custom') {
-    return config.customPresetSetting ?? DefaultPresetList['Custom'];
-  }
-
-  return DefaultPresetList[selected] ?? DefaultPresetList['mp3 (256kbps)'];
-};
-
-/** Downloads, converts, tags and writes a single song, throwing on every failure */
-async function downloadSongUnsafe(request: SongRequest, taskId: string) {
-  const isPlaylistItem = !!request.playlistTitle;
-  const feedback = (message?: unknown) => {
-    if (!isPlaylistItem) {
+/**
+ * Internal worker function to download and convert a song by ID or URL.
+ * @param isId Whether idOrUrl is a video ID (true) or URL (false)
+ * @param idOrUrl Video ID or URL string
+ * @param setName Callback to communicate resolved song name back to caller
+ * @param playlistFolder Optional folder to save playlist tracks into
+ * @param trackId Optional track number for metadata
+ * @param increasePlaylistProgress Optional progress callback for playlist downloads
+ */
+async function downloadSongUnsafe(
+  isId: boolean,
+  idOrUrl: string,
+  setName: (name: string) => void,
+  playlistFolder?: string,
+  trackId?: string,
+  increasePlaylistProgress: (value: number) => void = () => {},
+) {
+  const sendFeedback = (message: unknown, progress?: number) => {
+    if (!playlistFolder) {
       sendFeedback_(win, message);
+      if (progress && !isNaN(progress)) {
+        win.setProgressBar(progress);
+      }
     }
   };
 
-  throwIfCancelled(taskId);
-  updateTask(taskId, { status: 'preparing', progress: -1 });
-  feedback(t('plugins.downloader.backend.feedback.downloading'));
+  sendFeedback(t('plugins.downloader.backend.feedback.downloading'), 2);
 
-  await waitForSession();
-
-  const id = request.id ?? getVideoId(request.url ?? '');
-  if (!id) {
-    // No id in the URL: repeating that leads nowhere
-    throw new PermanentDownloadError(
-      t('plugins.downloader.backend.feedback.video-id-not-found'),
-    );
+  let id: string | null;
+  if (isId) {
+    id = idOrUrl;
+  } else {
+    id = getVideoId(idOrUrl);
+    if (typeof id !== 'string')
+      throw new Error(
+        t('plugins.downloader.backend.feedback.video-id-not-found'),
+      );
   }
 
   let info: YTMusic.TrackInfo | YT.VideoInfo = await yt.music.getInfo(id);
 
-  // An empty answer usually means the request did not really get through
   if (!info) {
     throw new Error(
       t('plugins.downloader.backend.feedback.video-id-not-found'),
@@ -800,13 +407,14 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
     metadata.album = '';
   }
 
-  metadata.trackId = request.trackId;
+  metadata.trackId = trackId;
 
-  const dir = request.folder || defaultDownloadFolder();
+  const dir =
+    playlistFolder || config.downloadFolder || app.getPath('downloads');
   const name = `${metadata.artist ? `${metadata.artist} - ` : ''}${
     metadata.title
   }`;
-  updateTask(taskId, { title: metadata.title, artist: metadata.artist });
+  setName(name);
 
   let playabilityStatus = info.playability_status;
   let bypassedResult: YT.VideoInfo;
@@ -816,7 +424,7 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
     playabilityStatus = bypassedResult.playability_status;
 
     if (playabilityStatus?.status === 'LOGIN_REQUIRED') {
-      throw new PermanentDownloadError(
+      throw new Error(
         `[${playabilityStatus.status}] ${playabilityStatus.reason}`,
       );
     }
@@ -827,12 +435,20 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
   if (playabilityStatus?.status === 'UNPLAYABLE') {
     const errorScreen =
       playabilityStatus.error_screen as YTNodes.PlayerErrorMessage | null;
-    throw new PermanentDownloadError(
+    throw new Error(
       `[${playabilityStatus.status}] ${errorScreen?.reason.text}: ${errorScreen?.subreason.text}`,
     );
   }
 
-  const presetSetting = resolvePreset();
+  const selectedPreset = config.selectedPreset ?? 'mp3 (256kbps)';
+  let presetSetting: Preset;
+  if (selectedPreset === 'Custom') {
+    presetSetting = config.customPresetSetting ?? DefaultPresetList['Custom'];
+  } else if (selectedPreset === 'Source') {
+    presetSetting = DefaultPresetList['Source'];
+  } else {
+    presetSetting = DefaultPresetList['mp3 (256kbps)'];
+  }
 
   const downloadOptions: Types.FormatOptions = {
     type: (await isPremium()) ? 'audio' : 'video+audio', // Audio, video or video+audio
@@ -860,12 +476,10 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
   const filePath = join(dir, filename);
 
   if (config.skipExisting && existsSync(filePath)) {
-    feedback(null);
-    finishTask(taskId, 'skipped');
+    sendFeedback(null, -1);
     return;
   }
 
-  throwIfCancelled(taskId);
   const stream = await info.download(downloadOptions);
 
   console.info(
@@ -879,38 +493,28 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
   const iterableStream = Utils.streamToIterable(stream);
 
   if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir);
   }
 
-  let fileBuffer = await iterableStreamToProcessedUint8Array({
-    stream: iterableStream,
-    extension: targetFileExtension,
+  let fileBuffer = await iterableStreamToProcessedUint8Array(
+    iterableStream,
+    targetFileExtension,
     metadata,
-    presetFfmpegArgs: presetSetting?.ffmpegArgs ?? [],
-    contentLength: format.content_length ?? 0,
-    taskId,
-    feedback,
-  });
+    presetSetting?.ffmpegArgs ?? [],
+    format.content_length ?? 0,
+    sendFeedback,
+    increasePlaylistProgress,
+  );
 
   if (fileBuffer && targetFileExtension === 'mp3') {
-    updateTask(taskId, {
-      status: 'tagging',
-      progress: DOWNLOAD_PROGRESS_SHARE + CONVERT_PROGRESS_SHARE,
-    });
-    feedback(t('plugins.downloader.backend.feedback.writing-id3'));
-    fileBuffer = await writeID3(fileBuffer, metadata);
+    fileBuffer = await writeID3(fileBuffer, metadata, sendFeedback);
   }
 
-  throwIfCancelled(taskId);
-
   if (fileBuffer) {
-    updateTask(taskId, { status: 'saving', progress: 0.98 });
-    feedback(t('plugins.downloader.backend.feedback.saving'));
     writeFileSync(filePath, fileBuffer);
   }
 
-  feedback(null);
-  finishTask(taskId, 'done');
+  sendFeedback(null, -1);
   console.info(
     t('plugins.downloader.backend.feedback.done', {
       filePath,
@@ -918,146 +522,156 @@ async function downloadSongUnsafe(request: SongRequest, taskId: string) {
   );
 }
 
-/** Collects the stream, reporting the download share of the task progress */
+/**
+ * Reads an async stream of audio chunks and reports progressive download percentage.
+ * @param stream Async generator stream yielding chunks of Uint8Array
+ * @param contentLength Total size in bytes of the audio stream
+ * @param sendFeedback Callback to update frontend progress and status
+ * @param increasePlaylistProgress Optional progress step callback for playlists
+ * @returns Array of downloaded Uint8Array chunks
+ */
 async function downloadChunks(
   stream: AsyncGenerator<Uint8Array, void>,
   contentLength: number,
-  taskId: string,
-  feedback: (message?: unknown) => void,
+  sendFeedback: (str: string, value?: number) => void,
+  increasePlaylistProgress: (value: number) => void = () => {},
 ) {
   const chunks = [];
   let downloaded = 0;
   for await (const chunk of stream) {
-    throwIfCancelled(taskId);
-
     downloaded += chunk.length;
     chunks.push(chunk);
-
-    const ratio = contentLength > 0 ? downloaded / contentLength : -1;
-    if (ratio >= 0) {
-      updateTask(taskId, { progress: ratio * DOWNLOAD_PROGRESS_SHARE });
-      feedback(
-        t('plugins.downloader.backend.feedback.download-progress', {
-          percent: Math.floor(ratio * 100),
-        }),
-      );
-    }
+    const ratio = downloaded / contentLength;
+    const progress = Math.floor(ratio * 100);
+    sendFeedback(
+      t('plugins.downloader.backend.feedback.download-progress', {
+        percent: progress,
+      }),
+      ratio,
+    );
+    // 15% for download, 85% for conversion
+    // This is a very rough estimate, trying to make the progress bar look nice
+    increasePlaylistProgress(ratio * 0.15);
   }
-
   return chunks;
 }
 
-/** Downloads the stream and runs it through ffmpeg, returns the converted file */
-async function iterableStreamToProcessedUint8Array({
-  stream,
-  extension,
-  metadata,
-  presetFfmpegArgs,
-  contentLength,
-  taskId,
-  feedback,
-}: {
-  stream: AsyncGenerator<Uint8Array, void>;
-  extension: string;
-  metadata: CustomSongInfo;
-  presetFfmpegArgs: string[];
-  contentLength: number;
-  taskId: string;
-  feedback: (message?: unknown) => void;
-}): Promise<Uint8Array | null> {
-  updateTask(taskId, {
-    status: 'downloading',
-    // Without a known size the bar stays indeterminate
-    progress: contentLength > 0 ? 0 : -1,
-  });
-  feedback(t('plugins.downloader.backend.feedback.loading'));
+/**
+ * Converts downloaded audio stream using FFmpeg and writes audio metadata tags.
+ * @param stream Async generator stream yielding chunks of audio data
+ * @param extension Target audio file format extension
+ * @param metadata Song metadata and cover artwork
+ * @param presetFfmpegArgs FFmpeg configuration flags for audio encoding
+ * @param contentLength Total expected stream length in bytes
+ * @param sendFeedback Feedback notification callback
+ * @param increasePlaylistProgress Optional callback for playlist download progress
+ * @returns Encoded audio buffer or null on error
+ */
+async function iterableStreamToProcessedUint8Array(
+  stream: AsyncGenerator<Uint8Array, void>,
+  extension: string,
+  metadata: CustomSongInfo,
+  presetFfmpegArgs: string[],
+  contentLength: number,
+  sendFeedback: (str: string, value?: number) => void,
+  increasePlaylistProgress: (value: number) => void = () => {},
+): Promise<Uint8Array | null> {
+  sendFeedback(t('plugins.downloader.backend.feedback.loading'), 2); // Indefinite progress bar after download
 
   const safeVideoName = randomBytes(32).toString('hex');
 
-  const chunks = await downloadChunks(stream, contentLength, taskId, feedback);
-
   return await ffmpegMutex.runExclusive(async () => {
-    throwIfCancelled(taskId);
-
-    const ffmpegInstance = await ffmpeg.get();
-    if (!ffmpegInstance.isLoaded()) {
-      await ffmpegInstance.load();
-    }
-
-    updateTask(taskId, {
-      status: 'converting',
-      progress: DOWNLOAD_PROGRESS_SHARE,
-    });
-    feedback(t('plugins.downloader.backend.feedback.preparing-file'));
-    ffmpegInstance.FS('writeFile', safeVideoName, Buffer.concat(chunks));
-
-    feedback(t('plugins.downloader.backend.feedback.converting'));
-
-    ffmpegInstance.setProgress(({ ratio }) => {
-      if (!Number.isFinite(ratio) || ratio < 0) return;
-
-      const converted = Math.min(ratio, 1) * CONVERT_PROGRESS_SHARE;
-      updateTask(taskId, {
-        progress: DOWNLOAD_PROGRESS_SHARE + converted,
-      });
-      feedback(
-        t('plugins.downloader.backend.feedback.conversion-progress', {
-          percent: Math.floor(ratio * 100),
-        }),
-      );
-    });
-
-    const safeVideoNameWithExtension = `${safeVideoName}.${extension}`;
     try {
-      await ffmpegInstance.run(
-        '-i',
+      const ffmpegInstance = await ffmpeg.get();
+      if (!ffmpegInstance.isLoaded()) {
+        await ffmpegInstance.load();
+      }
+
+      sendFeedback(t('plugins.downloader.backend.feedback.preparing-file'));
+      ffmpegInstance.FS(
+        'writeFile',
         safeVideoName,
-        ...presetFfmpegArgs,
-        ...getFFmpegMetadataArgs(metadata),
-        // music-metadata updates ID3v2.4 tags
-        ...(extension === 'mp3' ? ['-id3v2_version', '4'] : []),
-        safeVideoNameWithExtension,
+        Buffer.concat(
+          await downloadChunks(
+            stream,
+            contentLength,
+            sendFeedback,
+            increasePlaylistProgress,
+          ),
+        ),
       );
-    } finally {
-      ffmpegInstance.setProgress(() => {});
-      ffmpegInstance.FS('unlink', safeVideoName);
-    }
 
-    throwIfCancelled(taskId);
+      sendFeedback(t('plugins.downloader.backend.feedback.converting'));
 
-    try {
-      return ffmpegInstance.FS('readFile', safeVideoNameWithExtension);
-    } finally {
-      ffmpegInstance.FS('unlink', safeVideoNameWithExtension);
+      ffmpegInstance.setProgress(({ ratio }) => {
+        sendFeedback(
+          t('plugins.downloader.backend.feedback.conversion-progress', {
+            percent: Math.floor(ratio * 100),
+          }),
+          ratio,
+        );
+        increasePlaylistProgress(0.15 + (ratio * 0.85));
+      });
+
+      const safeVideoNameWithExtension = `${safeVideoName}.${extension}`;
+      try {
+        await ffmpegInstance.run(
+          '-i',
+          safeVideoName,
+          ...presetFfmpegArgs,
+          ...getFFmpegMetadataArgs(metadata),
+          // music-metadata updates ID3v2.4 tags
+          ...(extension === 'mp3' ? ['-id3v2_version', '4'] : []),
+          safeVideoNameWithExtension,
+        );
+      } finally {
+        ffmpegInstance.FS('unlink', safeVideoName);
+      }
+
+      sendFeedback(t('plugins.downloader.backend.feedback.saving'));
+
+      try {
+        return ffmpegInstance.FS('readFile', safeVideoNameWithExtension);
+      } finally {
+        ffmpegInstance.FS('unlink', safeVideoNameWithExtension);
+      }
+    } catch (error: unknown) {
+      sendError(error as Error, safeVideoName);
     }
+    return null;
   });
 }
 
-/** Cover artwork as PNG, or null when there is none to embed */
 const getCoverBuffer = async (url: string) => {
   const nativeImage = cropMaxWidth(await getImage(url));
   return nativeImage && !nativeImage.isEmpty() ? nativeImage.toPNG() : null;
 };
 
-/** Writes title, artist, album and cover into the mp3 buffer */
-async function writeID3(buffer: Uint8Array, metadata: CustomSongInfo) {
-  const tags: TagPatch = {
-    title: metadata.title,
-    artist: metadata.artist,
-  };
-
-  if (metadata.album) {
-    tags.album = metadata.album;
-  }
-
-  const trackNumber = Number(metadata.trackId);
-  if (Number.isSafeInteger(trackNumber) && trackNumber > 0) {
-    tags.trackNumber = trackNumber;
-    tags.trackTotal = null;
-  }
-
+async function writeID3(
+  buffer: Uint8Array,
+  metadata: CustomSongInfo,
+  sendFeedback: (str: string, value?: number) => void,
+) {
   try {
+    sendFeedback(t('plugins.downloader.backend.feedback.writing-id3'));
+
     const coverBuffer = await getCoverBuffer(metadata.imageSrc ?? '');
+    const trackNumber = Number(metadata.trackId);
+
+    const tags: TagPatch = {
+      title: metadata.title,
+      artist: metadata.artist,
+    };
+
+    if (metadata.album) {
+      tags.album = metadata.album;
+    }
+
+    if (Number.isSafeInteger(trackNumber) && trackNumber > 0) {
+      tags.trackNumber = trackNumber;
+      tags.trackTotal = null;
+    }
+
     if (coverBuffer) {
       tags.picture = [
         {
@@ -1068,33 +682,19 @@ async function writeID3(buffer: Uint8Array, metadata: CustomSongInfo) {
         },
       ];
     }
+
+    return await updateBuffer(buffer, tags);
   } catch (error: unknown) {
-    // A missing cover must not fail the whole download
-    console.warn(
-      '[downloader] could not fetch cover',
-      shortErrorMessage(error),
-    );
+    sendError(error as Error, `${metadata.artist} - ${metadata.title}`);
+    return null;
   }
-
-  return updateBuffer(buffer, tags);
 }
 
-/* -------------------------------- playlists ------------------------------- */
-
-interface PlaylistItem {
-  id: string;
-  title: string;
-  artist?: string;
-  /** 1-based position inside the playlist */
-  index: number;
-  /** Task of the attempt that failed, dropped once a retry works */
-  failedTaskId?: string;
-}
-
-/** Queues every song of a playlist, the queue then works through them one by one */
+/**
+ * Downloads all songs from a playlist or album URL.
+ * @param givenUrl Optional playlist URL; defaults to currently playing URL or active webContents URL
+ */
 export async function downloadPlaylist(givenUrl?: string | URL) {
-  await waitForSession();
-
   try {
     givenUrl = new URL(givenUrl ?? '');
   } catch {
@@ -1102,17 +702,12 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
   }
 
   const playlistId =
-    getPlaylistID(givenUrl) ||
-    (playingUrl ? getPlaylistID(new URL(playingUrl)) : null);
+    getPlaylistID(givenUrl) || getPlaylistID(new URL(playingUrl));
 
   if (!playlistId) {
     sendError(
       new Error(t('plugins.downloader.backend.feedback.playlist-id-not-found')),
     );
-    return;
-  }
-
-  if (isQueued(`playlist:${playlistId}`)) {
     return;
   }
 
@@ -1124,7 +719,6 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
     }),
   );
   sendFeedback(t('plugins.downloader.backend.feedback.getting-playlist-info'));
-
   let playlist: YTMusic.Playlist;
   const items: YTNodes.MusicResponsiveListItem[] = [];
   try {
@@ -1138,7 +732,6 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
       items.push(...filteredItems);
     }
   } catch (error: unknown) {
-    sendFeedback();
     sendError(
       Error(
         t('plugins.downloader.backend.feedback.playlist-is-mix-or-private', {
@@ -1150,7 +743,6 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
   }
 
   if (!playlist || !playlist.items || playlist.items.length === 0) {
-    sendFeedback();
     sendError(
       new Error(t('plugins.downloader.backend.feedback.playlist-is-empty')),
     );
@@ -1170,8 +762,7 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
     'NO_TITLE';
   const isAlbum = !normalPlaylistTitle;
 
-  const maxItems = config.playlistMaxItems;
-  while (playlist.has_continuation && (!maxItems || items.length < maxItems)) {
+  while (playlist.has_continuation) {
     playlist = await playlist.getContinuation();
 
     const filteredItems = playlist.items.filter(
@@ -1182,164 +773,119 @@ export async function downloadPlaylist(givenUrl?: string | URL) {
     items.push(...filteredItems);
   }
 
-  const selectedItems =
-    maxItems && maxItems > 0 ? items.slice(0, maxItems) : items;
-
-  if (selectedItems.length === 1) {
+  if (items.length === 1) {
     sendFeedback(
       t('plugins.downloader.backend.feedback.playlist-has-only-one-song'),
     );
-    downloadSongFromId(selectedItems.at(0)!.id!);
+    await downloadSongFromId(items.at(0)!.id!);
     return;
   }
 
-  let safePlaylistTitle = filenamify(playlistTitle, { replacement: ' ' })
-    .replace(/\s+/g, ' ')
-    .trim();
+  let safePlaylistTitle = filenamify(playlistTitle, { replacement: ' ' });
   if (!is.macOS()) {
     safePlaylistTitle = safePlaylistTitle.normalize('NFC');
   }
-  // Titles made of nothing but forbidden characters would end up as a folder
-  // named " " or "."
-  if (!safePlaylistTitle || /^\.+$/.test(safePlaylistTitle)) {
-    safePlaylistTitle = playlistId;
-  }
 
-  const folder = getFolder(config.downloadFolder);
+  const folder = getFolder(config.downloadFolder ?? '');
   const playlistFolder = join(folder, safePlaylistTitle);
-
   if (existsSync(playlistFolder)) {
     if (!config.skipExisting) {
-      const { response } = await dialog.showMessageBox(win, {
-        type: 'question',
-        buttons: [
-          t(
-            'plugins.downloader.backend.dialog.folder-already-exists.buttons.continue',
-          ),
-          t(
-            'plugins.downloader.backend.dialog.folder-already-exists.buttons.cancel',
-          ),
-        ],
-        defaultId: 0,
-        cancelId: 1,
-        title: t(
-          'plugins.downloader.backend.dialog.folder-already-exists.title',
+      sendError(
+        new Error(
+          t('plugins.downloader.backend.feedback.folder-already-exists', {
+            playlistFolder,
+          }),
         ),
-        message: t(
-          'plugins.downloader.backend.dialog.folder-already-exists.message',
-        ),
-        detail: t('plugins.downloader.backend.feedback.folder-already-exists', {
-          playlistFolder,
-        }),
-      });
-
-      if (response !== 0) {
-        sendFeedback();
-        return;
-      }
+      );
+      return;
     }
   } else {
     mkdirSync(playlistFolder, { recursive: true });
   }
 
+  dialog.showMessageBox(win, {
+    type: 'info',
+    buttons: [
+      t('plugins.downloader.backend.dialog.start-download-playlist.buttons.ok'),
+    ],
+    title: t('plugins.downloader.backend.dialog.start-download-playlist.title'),
+    message: t(
+      'plugins.downloader.backend.dialog.start-download-playlist.message',
+      {
+        playlistTitle,
+      },
+    ),
+    detail: t(
+      'plugins.downloader.backend.dialog.start-download-playlist.detail',
+      {
+        playlistSize: items.length,
+      },
+    ),
+  });
+
   if (is.dev()) {
     console.log(
       t('plugins.downloader.backend.feedback.downloading-playlist', {
         playlistTitle,
-        playlistSize: selectedItems.length,
+        playlistSize: items.length,
         playlistId,
       }),
     );
   }
 
-  enqueue(`playlist:${playlistId}`, async () => {
-    const failed: PlaylistItem[] = [];
+  win.setProgressBar(2); // Starts with indefinite bar
 
-    const downloadItem = async (item: PlaylistItem) => {
-      const taskId = createTask({
-        title: item.title,
-        artist: item.artist,
-        playlistTitle,
-        playlistIndex: item.index,
-        playlistSize: selectedItems.length,
-        retryable: true,
-      });
+  setBadge(items.length);
 
-      // Playlist items run inline: the whole playlist is one queue entry
-      const outcome = await runSongDownload(
-        {
-          id: item.id,
-          folder: playlistFolder,
-          trackId: isAlbum ? String(item.index) : undefined,
-          playlistTitle,
-          playlistIndex: item.index,
-          playlistSize: selectedItems.length,
-        },
-        taskId,
+  let counter = 1;
+
+  const progressStep = 1 / items.length;
+
+  const increaseProgress = (itemPercentage: number) => {
+    const currentProgress = (counter - 1) / (items.length ?? 1);
+    const newProgress = currentProgress + (progressStep * itemPercentage);
+    win.setProgressBar(newProgress);
+  };
+
+  try {
+    for (const song of items) {
+      sendFeedback(
+        t('plugins.downloader.backend.feedback.downloading-counter', {
+          current: counter,
+          total: items.length,
+        }),
+      );
+      const trackId = isAlbum ? counter : undefined;
+      await downloadSongFromId(
+        song.id!,
+        playlistFolder,
+        trackId?.toString(),
+        increaseProgress,
+      ).catch((error) =>
+        sendError(
+          new Error(
+            t('plugins.downloader.backend.feedback.error-while-downloading', {
+              author: song.author!.name,
+              title: song.title!,
+              error: String(error),
+            }),
+          ),
+        ),
       );
 
-      return { outcome, taskId };
-    };
-
-    try {
-      let counter = 1;
-      for (const song of selectedItems) {
-        sendFeedback(
-          t('plugins.downloader.backend.feedback.downloading-counter', {
-            current: counter,
-            total: selectedItems.length,
-          }),
-        );
-
-        const item: PlaylistItem = {
-          id: song.id!,
-          title: song.title ?? song.id!,
-          artist: song.author?.name,
-          index: counter,
-        };
-
-        const { outcome, taskId } = await downloadItem(item);
-        if (outcome === 'error') {
-          failed.push({ ...item, failedTaskId: taskId });
-        }
-        counter++;
-
-        // A short breather keeps a long playlist from hammering the servers
-        if (counter <= selectedItems.length) {
-          await sleep(PLAYLIST_ITEM_PAUSE);
-        }
-      }
-
-      // A second pass catches the songs that lost to a hiccup on the way
-      if (failed.length > 0) {
-        console.log(
-          `[downloader] retrying ${failed.length} failed playlist item(s)`,
-        );
-        sendFeedback(
-          t('plugins.downloader.backend.feedback.retrying-failed', {
-            count: failed.length,
-          }),
-        );
-
-        // Whatever upset the connection gets a moment to settle
-        await sleep(RETRY_DELAY);
-
-        for (const item of failed) {
-          const { outcome } = await downloadItem(item);
-          // The entry of the failed attempt is stale once it worked
-          if (outcome === 'done' && item.failedTaskId) {
-            dismissTask(item.failedTaskId);
-          }
-          await sleep(PLAYLIST_ITEM_PAUSE);
-        }
-      }
-    } finally {
-      sendFeedback(); // Clear feedback
+      win.setProgressBar(counter / items.length);
+      setBadge(items.length - counter);
+      counter++;
     }
-  });
+  } catch (error: unknown) {
+    sendError(error as Error);
+  } finally {
+    win.setProgressBar(-1); // Close progress bar
+    setBadge(0); // Close badge counter
+    sendFeedback(); // Clear feedback
+  }
 }
 
-/** Metadata arguments for ffmpeg, for the containers that carry their own tags */
 function getFFmpegMetadataArgs(metadata: CustomSongInfo) {
   if (!metadata) {
     return [];
@@ -1356,7 +902,6 @@ function getFFmpegMetadataArgs(metadata: CustomSongInfo) {
 // Playlist radio modifier needs to be cut from playlist ID
 const INVALID_PLAYLIST_MODIFIER = 'RDAMPL';
 
-/** Playlist id of a URL, with the radio modifier cut off */
 const getPlaylistID = (aURL?: URL): string | null | undefined => {
   const result =
     aURL?.searchParams.get('list') || aURL?.searchParams.get('playlist');
@@ -1367,18 +912,16 @@ const getPlaylistID = (aURL?: URL): string | null | undefined => {
   return result;
 };
 
-/** Video id of a watch URL */
 const getVideoId = (url: URL | string): string | null => {
   const parsedUrl = URL.parse(url);
   if (!parsedUrl) return null;
   return parsedUrl.searchParams.get('v');
 };
 
-/** Maps the Innertube track info onto the song info used by this plugin */
 const getMetadata = (info: YTMusic.TrackInfo): CustomSongInfo => ({
   videoId: info.basic_info.id!,
-  title: cleanupName(info.basic_info.title!),
-  artist: cleanupName(info.basic_info.author!),
+  title: cleanupTitle(info.basic_info.title!),
+  artist: cleanupArtist(info.basic_info.author!),
   album: info.player_overlays?.browser_media_session?.as(
     YTNodes.BrowserMediaSession,
   ).album?.text,
@@ -1389,7 +932,7 @@ const getMetadata = (info: YTMusic.TrackInfo): CustomSongInfo => ({
   mediaType: MediaType.Audio,
 });
 
-/** Streaming data of a video, over the client that ignores age restrictions */
+// This is used to bypass age restrictions
 const getAndroidTvInfo = async (id: string): Promise<YT.VideoInfo> => {
   // GetInfo 404s with the bypass, so we use getBasicInfo instead
   // that's fine as we only need the streaming data
