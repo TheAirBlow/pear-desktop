@@ -128,7 +128,6 @@ This branch is the upstream [Pear Desktop](https://github.com/pear-devs/pear-des
 - [#4103](https://github.com/pear-devs/pear-desktop/pull/4103) add: show YTM user pfp / name in Discord RPC
 - [#4093](https://github.com/pear-devs/pear-desktop/pull/4093) feat(plugin): Skip Live Songs - Automatically skip most non-studio recordings
 - [#4057](https://github.com/pear-devs/pear-desktop/pull/4057) feat(plugin): Taskbar Progress
-- [#3642](https://github.com/pear-devs/pear-desktop/pull/3642) feat: button modifier
 - [#2047](https://github.com/pear-devs/pear-desktop/pull/2047) Package for Flatpak
 
 ## Left out
@@ -206,3 +205,7 @@ This branch is the upstream [Pear Desktop](https://github.com/pear-devs/pear-des
 - [#3376](https://github.com/pear-devs/pear-desktop/pull/3376) added feature for user agent
 - [#2852](https://github.com/pear-devs/pear-desktop/pull/2852) Language update and improvements
 - [#2831](https://github.com/pear-devs/pear-desktop/pull/2831) Add custom equalizer plugin with presets (bass booster, rock...) and the ability to add your own presets via a config.json file
+
+### Removed after merging
+
+- [#3642](https://github.com/pear-devs/pear-desktop/pull/3642) feat: button modifier (unfinished: no names or descriptions, on by default, matches English menu text only, leaks page observers)
