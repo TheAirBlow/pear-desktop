@@ -14,24 +14,40 @@ import type { AmuseSongInfo } from './types';
 
 const amusePort = 9863;
 
+const toHumanTime = (seconds: number) => {
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const remaining = safeSeconds % 60;
+  return `${minutes}:${remaining.toString().padStart(2, '0')}`;
+};
+
 const formatSongInfo = (
   info: SongInfo,
   isAdvertisement: boolean,
   positionUpdatedAt: number,
 ) => {
+  const elapsedSeconds = Math.floor(info.elapsedSeconds ?? 0);
+  const duration = Math.floor(info.songDuration ?? 0);
+
   const formattedSongInfo: AmuseSongInfo = {
     apiVersion: 2,
     player: {
-      hasSong: !!(info.artist && info.title),
+      hasSong: true,
       isPaused: info.isPaused ?? false,
+      volumePercent: 0,
       seekbarCurrentPosition: info.elapsedSeconds ?? 0,
       positionUpdatedAt,
+      seekbarCurrentPositionHuman: toHumanTime(elapsedSeconds),
+      statePercent:
+        duration > 0 ? Math.round((elapsedSeconds / duration) * 100) : 0,
+      likeStatus: 'INDIFFERENT',
+      repeatType: 'NONE',
     },
     track: {
-      duration: info.songDuration,
-      title: info.title,
       author: info.artist,
+      title: info.title,
       cover: info.imageSrc ?? '',
+      duration,
       url: info.url ?? '',
       id: info.videoId,
       isAdvertisement,
@@ -40,8 +56,12 @@ const formatSongInfo = (
       mediaType: info.mediaType ?? MediaType.Audio,
       // The provider uses '' when the URL has no playlist
       playlistId: info.playlistId || null,
+      durationHuman: toHumanTime(duration),
+      isVideo: !!info.mediaType && info.mediaType !== MediaType.Audio,
+      inLibrary: false,
     },
   };
+
   return formattedSongInfo;
 };
 
