@@ -9,6 +9,11 @@ import type { QueueCommand } from '../session-protocol';
 import type { QueueItem } from '@/types/datahost-get-state';
 import type { QueueElement, Store } from '@/types/queue';
 
+const SESSION_ATTR = 'music-together-session';
+
+// Set while a session owns the queue, so other plugins leave it alone
+const SESSION_ATTR = 'music-together-session';
+
 const getHeaderPayload = (() => {
   let payload: {
     items?: QueueItem[] | undefined;
@@ -415,6 +420,7 @@ export class Queue {
   }
 
   rollbackInjection() {
+    document.documentElement.removeAttribute(SESSION_ATTR);
     this.rollbackSelection?.();
     this.rollbackSelection = undefined;
     if (!this.originalDispatch) return;
@@ -429,6 +435,7 @@ export class Queue {
     send: (command: QueueCommand) => void,
     onNativeQueueChange: () => void,
   ) {
+    document.documentElement.setAttribute(SESSION_ATTR, '');
     if (mode === 'guest') {
       const native = this.queue.queue as QueueElement['queue'] & {
         selectQueueItem?: (item: QueueItem) => void;
