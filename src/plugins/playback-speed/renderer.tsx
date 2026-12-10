@@ -174,8 +174,16 @@ export const onConfigChange = (config: PlaybackSpeedConfig) => {
 
 export const onPlayerApiReady = async (
   _playerApi: MusicPlayer,
-  { getConfig }: RendererContext<PlaybackSpeedConfig>,
+  { getConfig, ipc }: RendererContext<PlaybackSpeedConfig>,
 ) => {
+  ipc.removeAllListeners('changePlaybackSpeed');
+  ipc.on('changePlaybackSpeed', (delta: number) => {
+    const nextSpeed = clampSpeed(speed() + delta);
+    setSpeed(nextSpeed);
+    setDisplaySpeed(nextSpeed);
+    updatePlaybackSpeed();
+  });
+
   const generation = ++loadGeneration;
   const config = await getConfig();
 

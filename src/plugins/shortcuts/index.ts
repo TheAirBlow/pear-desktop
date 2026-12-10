@@ -11,11 +11,18 @@ export type ShortcutMappingType = {
   like: string;
   dislike: string;
 };
+export type SeekMappingType = {
+  forward: string;
+  backward: string;
+};
 export type ShortcutsPluginConfig = {
   enabled: boolean;
   overrideMediaKeys: boolean;
   global: ShortcutMappingType;
   local: ShortcutMappingType;
+  seekSeconds: number;
+  seekGlobalShortcuts: SeekMappingType;
+  focusWindowOnDoublePlayPause: boolean;
 };
 
 export default createPlugin({
@@ -39,6 +46,12 @@ export default createPlugin({
       like: '',
       dislike: '',
     },
+    seekSeconds: 10,
+    seekGlobalShortcuts: {
+      forward: '',
+      backward: '',
+    },
+    focusWindowOnDoublePlayPause: false,
   } as ShortcutsPluginConfig,
   menu: onMenu,
 
