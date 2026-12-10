@@ -77,7 +77,7 @@ const updateProgressBar = (songInfo: SongInfo, window: BrowserWindow) => {
   const validated = requiredSongInfoSchema.safeParse(songInfo);
   if (!validated.success) return;
 
-  const { title, elapsedSeconds, songDuration, isPaused } = validated.data;
+  const { elapsedSeconds, songDuration, isPaused } = validated.data;
 
   lastSongInfo = songInfo;
 
