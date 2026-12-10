@@ -45,3 +45,9 @@ declare module '*.js?raw' {
 
   export default javascript;
 }
+
+declare module '*.tflite?url' {
+  const url: string;
+
+  export default url;
+}
