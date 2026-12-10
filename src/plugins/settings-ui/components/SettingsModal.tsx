@@ -431,7 +431,7 @@ export const SettingsModal = (props: {
             onScroll={(e) =>
               scrollPositions.set(view(), e.currentTarget.scrollTop)
             }
-            ref={bodyRef}
+            ref={(el) => (bodyRef = el)}
           >
             <Show fallback={<div class="sui-empty">…</div>} when={store()}>
               {/* search mode */}

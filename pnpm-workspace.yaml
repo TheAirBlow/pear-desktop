@@ -10,8 +10,8 @@ allowBuilds:
 overrides:
   # castv2's protobufjs 6 dependency has unpatched security advisories.
   protobufjs: 7.6.6
-  vite: 8.3.8
-  node-gyp: 13.1.0
+  vite: 8.4.2
+  node-gyp: 13.2.0
   xml2js: 0.6.2
   node-fetch: 3.3.2
   '@electron/universal': 3.0.6

@@ -20,7 +20,8 @@ test.beforeAll(async () => {
         resolveId: (id) => (id === 'virtual:i18n' ? id : undefined),
         load: (id) =>
           id === 'virtual:i18n'
-            ? 'export const languageResources = async () => ({});'
+            ? 'export const languageResources = async () => ({});' +
+              'export const loadLanguageResource = async () => ({});'
             : undefined,
       },
     ],
@@ -87,6 +88,7 @@ async function launch(
                   items: [
                     {
                       label: 'Options',
+                      type: 'submenu',
                       visible: true,
                       commandId: 1,
                       submenu: {
@@ -130,9 +132,10 @@ async function expectContentOffset(window, pixels) {
     'padding-top',
     `${pixels}px`,
   );
+  // The layout always fills the viewport; only its content is padded
   await expect(window.locator('#layout')).toHaveCSS(
     'height',
-    `${(await window.evaluate(() => innerHeight)) - pixels}px`,
+    `${await window.evaluate(() => innerHeight)}px`,
   );
 }
 
