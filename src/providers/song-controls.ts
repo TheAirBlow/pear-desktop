@@ -99,9 +99,11 @@ export const getSongControls = (win: BrowserWindow) => {
     requestFullscreenInformation: () => {
       win.webContents.send('peard:get-fullscreen');
     },
-    requestQueueInformation: () => {
-      win.webContents.send('peard:get-queue');
+    requestQueueInformation: (requestId?: string) => {
+      win.webContents.send('peard:get-queue', requestId);
     },
+    playVideo: (videoId: string) =>
+      win.webContents.send('peard:play-video', videoId),
     muteUnmute: () => win.webContents.send('peard:toggle-mute'),
     openSearchBox: () => {
       win.webContents.sendInputEvent({

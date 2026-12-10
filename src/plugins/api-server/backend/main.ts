@@ -19,6 +19,7 @@ import { requestFromRenderer } from './renderer-request';
 import {
   registerAuth,
   registerControl,
+  registerMcp,
   registerMusic,
   registerWebsocket,
 } from './routes';
@@ -188,6 +189,7 @@ export const backend = createBackend<BackendType, APIServerConfig>({
       () => this.spectrum,
     );
     registerMusic(this.app, backendCtx, () => this.songInfo);
+    registerMcp(this.app, backendCtx, () => this.songInfo);
     registerAuth(this.app, backendCtx);
     registerWebsocket(this.app, backendCtx, upgradeWebSocket);
 

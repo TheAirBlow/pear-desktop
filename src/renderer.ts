@@ -29,6 +29,7 @@ import {
   updateLike,
 } from './providers/player-ui';
 import { createShareUrlRewriter } from './providers/share-url';
+import { playVideo } from './providers/play-video';
 import { setupSongInfo } from './providers/song-info-front';
 
 import type { MusicPlayer } from '@/types/music-player';
@@ -679,9 +680,13 @@ async function onApiLoaded() {
       ?.onVolumeClick();
   });
 
-  window.ipcRenderer.on('peard:get-queue', () => {
+  window.ipcRenderer.on('peard:play-video', (_, videoId: string) => {
+    playVideo(document.querySelector('ytmusic-app'), videoId);
+  });
+  window.ipcRenderer.on('peard:get-queue', (_, requestId?: string) => {
     const queue = document.querySelector<QueueElement>('#queue');
     window.ipcRenderer.send('peard:get-queue-response', {
+      requestId,
       items: queue?.queue.getItems(),
       autoPlaying: queue?.queue.autoPlaying,
       continuation: queue?.queue.continuation,
