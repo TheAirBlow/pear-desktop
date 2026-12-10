@@ -1734,6 +1734,10 @@
           "title": "Open mini player"
         }
       }
+    },
+    "taskbar-progress": {
+      "name": "Taskbar Progress",
+      "description": "Shows the current track playback progress on the taskbar"
     }
   }
 }
