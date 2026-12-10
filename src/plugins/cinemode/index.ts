@@ -1,25 +1,44 @@
 import { t } from '@/i18n';
 import { createPlugin } from '@/utils';
+import { waitForElement } from '@/utils/wait-for-element';
 
-import { startCinemodeObserver } from './observer';
+const selectVideoMode = () => {
+  const toggle = document.querySelector('ytmusic-av-toggle');
+  if (!toggle?.hasAttribute('selected-item-has-video')) return;
+
+  const button = document.querySelector<HTMLElement>('button.video-button');
+  if (button && button.getAttribute('aria-pressed') !== 'true') button.click();
+};
+
+let observer: MutationObserver | undefined;
 
 export default createPlugin({
-  name: () => t('Cinemode'),
-  description: () =>
-    t(
-      'Forces the player to always run in video mode. Useful for avoiding Youtube Music from switching modified songs to their original versions.',
-    ),
+  name: () => t('plugins.cinemode.name'),
+  description: () => t('plugins.cinemode.description'),
   restartNeeded: false,
   config: {
-    enabled: true,
+    enabled: false,
   },
 
-  renderer() {
-    console.log('cinemode renderer');
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', startCinemodeObserver);
-    } else {
-      startCinemodeObserver();
-    }
+  renderer: {
+    async start() {
+      const playerBar = await waitForElement<HTMLElement>(
+        'ytmusic-player-bar',
+      );
+
+      observer?.disconnect();
+      observer = new MutationObserver(selectVideoMode);
+      observer.observe(playerBar, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['title', 'src'],
+      });
+      selectVideoMode();
+    },
+    stop() {
+      observer?.disconnect();
+      observer = undefined;
+    },
   },
 });

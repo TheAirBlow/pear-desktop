@@ -7,6 +7,7 @@ import {
   providerLabels,
   providerNames,
 } from './providers';
+import { lyricsLanguages } from './lyrics-language';
 
 import type { SyncedLyricsPluginConfig } from './types';
 import type { MenuContext } from '@/types/contexts';
@@ -288,6 +289,38 @@ export const menu = async (
         ctx.setConfig({
           showLyricsEvenIfInexact: item.checked,
         });
+      },
+    },
+    {
+      label: t('plugins.synced-lyrics.menu.auto-skip-languages.label'),
+      toolTip: t('plugins.synced-lyrics.menu.auto-skip-languages.tooltip'),
+      type: 'submenu',
+      submenu: lyricsLanguages
+        .filter((language) => language !== 'romanized')
+        .map((language) => ({
+          label: t(`plugins.synced-lyrics.lyrics-language.${language}`),
+          type: 'checkbox',
+          checked: config.autoSkipLanguages?.[language] ?? false,
+          async click(item) {
+            const { autoSkipLanguages } = await ctx.getConfig();
+            await ctx.setConfig({
+              autoSkipLanguages: {
+                ...autoSkipLanguages,
+                [language]: item.checked,
+              },
+            });
+          },
+        })),
+    },
+    {
+      label: t('plugins.synced-lyrics.menu.auto-dislike-skipped-languages.label'),
+      toolTip: t(
+        'plugins.synced-lyrics.menu.auto-dislike-skipped-languages.tooltip',
+      ),
+      type: 'checkbox',
+      checked: config.autoDislikeSkippedLanguages ?? false,
+      click(item) {
+        ctx.setConfig({ autoDislikeSkippedLanguages: item.checked });
       },
     },
     {

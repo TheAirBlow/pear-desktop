@@ -4,6 +4,7 @@ import { createEffect, onCleanup, runWithOwner } from 'solid-js';
 import { createRenderer } from '@/utils';
 import { waitForElement } from '@/utils/wait-for-element';
 
+import { watchAutoSkip } from './auto-skip';
 import { disposeReactiveRoot, reactiveOwner } from './reactive-root';
 import {
   clearBigLyricsLayout,
@@ -101,6 +102,7 @@ export const renderer = createRenderer<
     // Guarded by a token so stale async runs are dropped.
     let broadcastToken = 0;
     runWithOwner(reactiveOwner, () => {
+      watchAutoSkip(() => _ytAPI);
       createEffect(() => {
         const lyrics = currentLyrics();
         const conf = config();

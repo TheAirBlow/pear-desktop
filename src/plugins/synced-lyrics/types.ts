@@ -16,6 +16,8 @@ export type SyncedLyricsPluginConfig = {
   bigRomanization: boolean;
   /** Wider lyrics panel and much bigger lyrics */
   bigLyrics?: boolean;
+  autoSkipLanguages?: Partial<Record<LyricsLanguage, boolean>>;
+  autoDislikeSkippedLanguages?: boolean;
   convertChineseCharacter?:
     | 'simplifiedToTraditional'
     | 'traditionalToSimplified'

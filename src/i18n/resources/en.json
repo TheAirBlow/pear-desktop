@@ -413,6 +413,10 @@
         "no-captions": "No captions available for this song"
       }
     },
+    "cinemode": {
+      "description": "Always plays songs in video mode, so YouTube Music does not swap modified songs for their original versions",
+      "name": "Cinemode"
+    },
     "clock": {
       "description": "Add a clock to the navigation bar",
       "name": "Clock",
@@ -1084,6 +1088,14 @@
         "providers": {
           "label": "Providers",
           "tooltip": "Enable or disable lyrics providers"
+        },
+        "auto-skip-languages": {
+          "label": "Auto-skip languages",
+          "tooltip": "Skip songs whose lyrics are in these languages"
+        },
+        "auto-dislike-skipped-languages": {
+          "label": "Dislike auto-skipped songs",
+          "tooltip": "Dislike a song before skipping it for its language"
         }
       },
       "lyrics-language": {
@@ -1103,6 +1115,9 @@
         "duration-mismatch": "⚠️ - The lyrics may be out of sync due to a duration mismatch.",
         "inexact": "⚠️ - The lyrics for this song may not be exact",
         "instrumental": "⚠️ - This is an instrumental song"
+      },
+      "auto-skip": {
+        "toast": "Skipped a song with {{language}} lyrics"
       }
     },
     "taskbar-mediacontrol": {
