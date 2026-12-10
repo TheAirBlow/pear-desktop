@@ -2,7 +2,6 @@ import { t } from '@/i18n';
 import { createPlugin } from '@/utils';
 import { waitForElement } from '@/utils/wait-for-element';
 
-import type { QueueElement } from '@/types/queue';
 import type { VideoDataChanged } from '@/types/video-data-changed';
 
 export type ForceShufflePluginConfig = {
@@ -14,8 +13,6 @@ export type ForceShufflePluginConfig = {
 const SHUFFLE_COOLDOWN_MS = 3000;
 // Delay before checking shuffle state after track change (ms)
 const TRACK_CHANGE_DELAY_MS = 1500;
-// Max number of upcoming tracks to shuffle per track change (keeps MOVE_ITEM dispatches minimal)
-const SHUFFLE_WINDOW = 8;
 
 export default createPlugin<
   unknown,
@@ -161,7 +158,11 @@ export default createPlugin<
       }, TRACK_CHANGE_DELAY_MS);
     },
 
-    async start({ getConfig }) {
+    async start({
+      getConfig,
+    }: {
+      getConfig: () => Promise<ForceShufflePluginConfig>;
+    }) {
       this.config = await getConfig();
       this.wasShuffled = false;
       this.lastHandledVideoId = null;

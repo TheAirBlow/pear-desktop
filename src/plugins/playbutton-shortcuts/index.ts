@@ -103,7 +103,7 @@ export default createPlugin<
             if (Object.keys(shortCuts).includes(e.key))
                 this.key = e.key;
         },
-        keyupEvent(e: KeyboardEvent) {
+        keyupEvent() {
             this.key = null;
         },
     },

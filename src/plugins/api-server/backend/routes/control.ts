@@ -23,7 +23,7 @@ import {
   PlaylistIdParamsSchema,
   PlaylistInfoSchema,
   PlaylistParamsSchema,
-  PlayPlaylistSchema,
+  PlayPlaylistByIdSchema,
   UserPlaylistsSchema,
   QueueParamsSchema,
   ReorderQueueSchema,
@@ -88,7 +88,7 @@ const routes = {
       body: {
         content: {
           'application/json': {
-            schema: PlayPlaylistSchema,
+            schema: PlayPlaylistByIdSchema,
           },
         },
       },

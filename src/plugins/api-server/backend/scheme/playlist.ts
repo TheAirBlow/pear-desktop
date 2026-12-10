@@ -12,7 +12,7 @@ export const AddSongsToPlaylistSchema = z.object({
   videoIds: z.array(z.string().trim().min(1)).min(1),
 });
 
-export const PlayPlaylistSchema = z.object({
+export const PlayPlaylistByIdSchema = z.object({
   playlistId: z.string().trim().min(1).describe('Playlist ID'),
   videoId: z
     .string()
