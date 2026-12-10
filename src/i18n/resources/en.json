@@ -1086,6 +1086,17 @@
         "placeholder": "Search playlists",
         "title": "Search playlists (Cmd/Ctrl+F)"
       }
+    },
+    "pitch-shifter": {
+      "description": "Change the key of any song without changing its speed. Adds a pitch slider to the song menu",
+      "menu": {
+        "reset": "Reset to Original Key",
+        "semitones": "Semitones"
+      },
+      "name": "Pitch Shifter",
+      "templates": {
+        "button": "Pitch"
+      }
     }
   }
 }
