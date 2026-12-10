@@ -1036,6 +1036,10 @@
     "gapless-playback": {
       "description": "Preload the next queued song and bridge natural track changes without crossfading. Experimental; unavailable transitions use normal playback.",
       "name": "Gapless Playback [Beta]"
+    },
+    "toast-autoclose": {
+      "description": "Automatically close YouTube Music toasts after three seconds",
+      "name": "Toast Auto-Close"
     }
   }
 }
