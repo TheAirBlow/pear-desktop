@@ -1,12 +1,11 @@
 import prompt from 'custom-electron-prompt';
-import { type BrowserWindow, dialog } from 'electron';
+import { type BrowserWindow } from 'electron';
 
 import { t } from '@/i18n';
 import promptOptions from '@/providers/prompt-options';
 
 import { type ScrobblerPluginConfig } from './index';
 import { type SetConfType, backend } from './main';
-import { login } from './services/lastfm';
 
 import type { MenuTemplate } from '@/menu';
 import type { MenuContext } from '@/types/contexts';
@@ -57,22 +56,6 @@ async function promptLastFmOptions(
   }
 }
 
-async function promptLibreFmAuth(
-  options: ScrobblerPluginConfig,
-  setConfig: SetConfType,
-) {
-  const scrobbler = backend.enabledScrobblers.get('librefm');
-  if (scrobbler) {
-    await scrobbler.createSession(options, setConfig);
-  } else {
-    dialog.showMessageBox({
-      title: t('plugins.scrobbler.dialog.librefm.not-enabled.title'),
-      message: t('plugins.scrobbler.dialog.librefm.not-enabled.message'),
-      type: 'warning',
-    });
-  }
-}
-
 async function promptListenbrainzOptions(
   options: ScrobblerPluginConfig,
   setConfig: SetConfType,
@@ -118,7 +101,7 @@ async function promptCustomRegex(
 }
 
 async function promptTimingOptions(
-  scrobbler: 'lastfm' | 'librefm' | 'listenbrainz',
+  scrobbler: 'lastfm' | 'listenbrainz',
   options: ScrobblerPluginConfig,
   setConfig: SetConfType,
   window: BrowserWindow,
@@ -234,12 +217,6 @@ export const onMenu = async ({
           },
         },
         {
-          label: t('plugins.scrobbler.menu.lastfm.login'),
-          click() {
-            login(config, setConfig, window);
-          },
-        },
-        {
           label: t('plugins.scrobbler.menu.lastfm.now-playing'),
           type: 'checkbox',
           checked: Boolean(config.scrobblers.lastfm?.nowPlaying),
@@ -267,51 +244,6 @@ export const onMenu = async ({
           label: t('plugins.scrobbler.menu.lastfm.api-settings'),
           click() {
             promptLastFmOptions(config, setConfig, window);
-          },
-        },
-      ],
-    },
-    {
-      label: 'Libre.fm',
-      submenu: [
-        {
-          label: t('main.menu.plugins.enabled'),
-          type: 'checkbox',
-          checked: Boolean(config.scrobblers.librefm?.enabled),
-          click(item) {
-            backend.toggleScrobblers(config, window);
-            config.scrobblers.librefm.enabled = item.checked;
-            setConfig(config);
-          },
-        },
-        {
-          label: t('plugins.scrobbler.menu.librefm.authenticate'),
-          click() {
-            promptLibreFmAuth(config, setConfig);
-          },
-        },
-        {
-          label: t('plugins.scrobbler.menu.lastfm.now-playing'),
-          type: 'checkbox',
-          checked: Boolean(config.scrobblers.librefm?.nowPlaying),
-          click(item) {
-            config.scrobblers.librefm.nowPlaying = item.checked;
-            setConfig(config);
-          },
-        },
-        {
-          label: t('plugins.scrobbler.menu.lastfm.love-on-like'),
-          type: 'checkbox',
-          checked: Boolean(config.scrobblers.librefm?.loveOnLike),
-          click(item) {
-            config.scrobblers.librefm.loveOnLike = item.checked;
-            setConfig(config);
-          },
-        },
-        {
-          label: t('plugins.scrobbler.menu.lastfm.timing'),
-          click() {
-            promptTimingOptions('librefm', config, setConfig, window);
           },
         },
       ],
