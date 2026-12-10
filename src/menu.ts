@@ -4,7 +4,6 @@ import {
   clipboard,
   Menu,
 } from 'electron';
-import is from 'electron-is';
 
 import { t } from '@/i18n';
 
@@ -26,16 +25,20 @@ export const refreshMenu = (win: BrowserWindow) => {
 
 export const mainMenuTemplate = (win: BrowserWindow): MenuTemplate => {
   const { navigationHistory } = win.webContents;
-  const settings: Electron.MenuItemConstructorOptions = {
-    label: t('settings-ui.title'),
-    click() {
-      win.webContents.send('ytmd-sui:open');
-    },
-  };
-
   return [
-    // The macOS menu bar only holds submenus
-    is.macOS() ? { label: settings.label, submenu: [settings] } : settings,
+    // A menu bar entry without a submenu ignores clicks on Linux and macOS
+    {
+      label: t('settings-ui.title'),
+      submenu: [
+        {
+          label: t('settings-ui.open'),
+          accelerator: 'CmdOrCtrl+,',
+          click() {
+            win.webContents.send('ytmd-sui:open');
+          },
+        },
+      ],
+    },
     {
       label: t('main.menu.view.label'),
       submenu: [
