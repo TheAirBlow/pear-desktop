@@ -1,11 +1,12 @@
 import { type BrowserWindow, Menu, type MenuItem } from 'electron';
 import { allPlugins } from 'virtual:plugins';
 
-import { createContext } from '@/loader/menu';
-
 import type { MenuNode } from '@/types/settings';
 
 const buildMenu = async (id: string, window: BrowserWindow) => {
+  // A static import would deadlock startup: the loader leads back to the entry
+  // module, which is still awaiting the plugins
+  const { createContext } = await import('@/loader/menu');
   const plugin = (await allPlugins())[id];
   const template = await plugin?.menu?.(createContext(id, window));
   return Menu.buildFromTemplate(template ?? []);
