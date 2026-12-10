@@ -1238,6 +1238,13 @@
         "block-artist": "Block artist",
         "block-song": "Block song"
       }
+    },
+    "force-shuffle": {
+      "description": "Keeps shuffle mode enabled when switching tracks",
+      "menu": {
+        "mode-always": "Always enable shuffle on new songs"
+      },
+      "name": "Force Shuffle"
     }
   }
 }
