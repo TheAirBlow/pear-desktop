@@ -986,13 +986,13 @@ export default createPlugin<
             navigator.clipboard
               .writeText(summary)
               .then(() => {
-                this.api?.toastService?.show(
-                  t('plugins.music-together.toast.diagnostics-copied'),
+                this.api?.handleAddToToastAction?.(
+                  createAddToToastAction(t('plugins.music-together.toast.diagnostics-copied')),
                 );
               })
               .catch(() => {
-                this.api?.toastService?.show(
-                  t('plugins.music-together.toast.diagnostics-copy-failed'),
+                this.api?.handleAddToToastAction?.(
+                  createAddToToastAction(t('plugins.music-together.toast.diagnostics-copy-failed')),
                 );
               });
           }
