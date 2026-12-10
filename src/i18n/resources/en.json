@@ -495,7 +495,8 @@
             "artist": "Listening to {artist}",
             "title": "Listening to {song title}"
           }
-        }
+        },
+        "hide-artist-image": "Hide artist avatar image"
       },
       "name": "Discord Rich Presence",
       "prompt": {
