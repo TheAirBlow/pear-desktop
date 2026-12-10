@@ -39,6 +39,7 @@ export interface SongInfo {
   playerState?: PlayerState;
   songDuration: number;
   elapsedSeconds?: number;
+  elapsedMilliseconds?: number;
   url?: string;
   album?: string | null;
   videoId: string;
