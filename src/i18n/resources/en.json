@@ -1049,6 +1049,15 @@
     "always-show-volume-slider": {
       "name": "Always Show Volume Slider",
       "description": "Keeps the volume slider visible and draggable instead of only showing it on hover."
+    },
+    "system-theme": {
+      "description": "Switches YouTube Music between light and dark with your system appearance",
+      "menu": {
+        "dark": "Always dark",
+        "light": "Always light",
+        "system": "Follow system appearance"
+      },
+      "name": "System Light/Dark Theme"
     }
   }
 }
